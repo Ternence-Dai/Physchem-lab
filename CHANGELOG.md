@@ -8,6 +8,18 @@
 
 <!-- 新变更先记到这里；发版/里程碑时把本节归档为日期节。 -->
 
+### Added（新增）
+
+- (verify) add axe a11y structural audit step with baseline (wave 6 rollout) (`0e404ea`)
+
+### Changed（变更）
+
+- Wave6: unified backup envelope + age encrypted export for experiment archive (`486667c`)
+
+### Fixed（修复）
+
+- (a11y) clear Physchem axe baseline to zero (`3134439`)
+
 ## 2026-11-23 ~ 2026-11-29
 
 ### Added（新增）
