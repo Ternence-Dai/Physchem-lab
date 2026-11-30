@@ -19,7 +19,7 @@
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'w5-command-trigger';
-    trigger.setAttribute('aria-haspopup', theme === 'physchem' ? 'search' : 'dialog');
+    if (theme !== 'physchem') trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.textContent = theme === 'physchem' ? '⌕ 实验检索  Ctrl K' : '⌘ 快速跳转';
     if (host) {

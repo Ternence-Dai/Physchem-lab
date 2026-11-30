@@ -10,7 +10,7 @@
     "version": "31.0.1",
     "license": "MIT (plus W3C/Unicode data notices)"
   },
-  "generatedAt": "2026-11-26T05:09:41.319Z",
+  "generatedAt": "2026-11-30T06:05:43.419Z",
   "runTags": [
     "wcag2a",
     "wcag2aa",
@@ -39,28 +39,9 @@
     "initial"
   ],
   "counts": {
-    "total": 1,
-    "byRule": {
-      "aria-valid-attr-value": 1
-    },
-    "byImpact": {
-      "critical": 1
-    }
+    "total": 0,
+    "byRule": {},
+    "byImpact": {}
   },
-  "violations": [
-    {
-      "rule": "aria-valid-attr-value",
-      "impact": "critical",
-      "help": "ARIA attributes must conform to valid values",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-valid-attr-value?application=axeAPI",
-      "target": [
-        ".w5-command-trigger"
-      ],
-      "html": "<button type=\"button\" class=\"w5-command-trigger\" aria-haspopup=\"search\" aria-expanded=\"false\">⌕ 实验检索  Ctrl K</button>",
-      "failureSummary": "Fix all of the following:",
-      "views": [
-        "initial"
-      ]
-    }
-  ]
+  "violations": []
 }
