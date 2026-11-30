@@ -93,3 +93,10 @@ img,svg,canvas,video{max-width:100%}
 .archive-tools .bt:hover,.archive-tools .archive-import:hover{background:rgba(34,211,238,.13)}
 .archive-recovery-status{grid-column:1/-1;padding:8px 9px;border:1px solid rgba(251,191,36,.35);border-radius:8px;background:rgba(146,64,14,.18);color:#fde68a;font-size:10px;line-height:1.55}
 .archive-recovery-status[hidden]{display:none}
+
+/* 测量挑战（黑体辐射峰值追踪）：面板挂在公式与实时计算区内。 */
+.ch{margin-top:10px}
+.ch-status{min-height:16px;margin-top:8px;font-size:11px;color:#34d399;font-weight:600}
+.ch-btn{margin-top:6px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);color:#fbbf24;border-radius:8px;padding:6px 14px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600}
+.ch-btn:hover{background:rgba(251,191,36,.2)}
+.ch-note{margin-top:8px;font-size:10px;color:var(--dm);line-height:1.6}

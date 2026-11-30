@@ -496,6 +496,8 @@ var C1=[
  p:[P('T','温度 T',1000,8000,100,5000,'K')],
  f:['λ_max·T=2.897771955×10⁻³ m·K','普朗克公式 B(λ,T)','M=σT⁴'],
  xR:[0,3000],yR:[0,1.1],xT:10,yT:5,xL:'波长 (nm)',yL:'相对辐射强度',col:'#f87171',
+ mk:[{x:function(p){return 2.897771955e-3/p.T*1e9;},l:'λ_max 峰值',c:'#fbbf24'}],
+ ch:{paramKey:'T'},
  fn:function(p,x){
    // Wavelength is plotted in nm. The x-axis includes 0, where Planck's
    // wavelength-form spectral radiance is undefined; its limiting value is 0.

@@ -111,6 +111,7 @@ function renderCurveChart(){
 }
 function mkCurve(g){
   return {id:g.id,name:g.name,cat:g.cat,tags:g.tags,brief:g.brief,params:g.p,formulas:g.f,curve:typeof g.draw==='function'?null:g,
+    challenge:g.ch||null,
     resetOnChange:!!g.rc,init:function(){return{t:0};},step:function(p,dt,st){st.t=(st.t||0)+dt;},
     draw:function(c,W,H,p,st){
       // Curve models may provide a physical diagram (for example, Snell-law rays).
@@ -178,6 +179,9 @@ var cv,ctx,sw,resizeObserver=null;
 var W=800,H=500;
 var cur=null,P={},ST={};
 var paused=false;
+/* 测量挑战（当前仅 o4 黑体辐射声明 challenge）：会话状态只存在于这个
+ * 内存变量里，切换实验即重置，不写 localStorage、不进实验存档。 */
+var challengeSession=null;
 /* ---------------- 本地错误事件账（第四波 #4 范式复制） ----------------
  * 档案加载损坏、导入被拒、保存失败等失败路径在此留一条结构化事件
  * （kind + 时间 + 白名单 context 摘要 + 指纹），只存本地独立键，
@@ -769,6 +773,7 @@ function selectExp(id){
   if(!f){SE('未找到实验: '+id);return;}
   setExperimentSidebarOpen(false);
   cur=f;window.__physchemDrawError=null;window.__physchemStepError=null;P={};
+  challengeSession=null;
   var noteField=E('experimentNote');if(noteField)noteField.value='';
   updateExperimentNoteCount();
   for(var j=0;j<cur.params.length;j++)P[cur.params[j].key]=cur.params[j].value;
@@ -828,12 +833,57 @@ function buildPanel(){
     for(var j=0;j<ro.length;j++)h+='<div class="r"><div class="k">'+ro[j].k+'</div><div class="v" id="ro_'+j+'">'+ro[j].v+'</div></div>';
     h+='</div>';}
   if(cur.video){h+='<div class="mvwrap"><div class="fi">\U0001F3AC 讲解动画(按默认参数渲染)</div><video controls preload="metadata" src="'+cur.video+'" onerror="this.parentNode.remove()" style="width:100%;border-radius:10px;background:#000;margin-top:6px"></video></div>';}
+  if(cur.challenge&&window.PHYS_BLACKBODY_CHALLENGE){
+    challengeSession=window.PHYS_BLACKBODY_CHALLENGE.createSession();
+    var tol=window.PHYS_BLACKBODY_CHALLENGE.toleranceNm(challengeSession.targetNm);
+    h+='<div class="ch" id="challengeBox">'
+      +'<div class="fi">\U0001F3AF 测量挑战：拖动温度滑杆，把峰值波长 λ_max 调到 <b id="chTarget">'+F(challengeSession.targetNm,0)+'</b> nm（容差 ±<span id="chTol">'+F(tol,0)+'</span> nm）</div>'
+      +'<div class="ro">'
+      +'<div class="r"><div class="k">当前峰值 λ_max</div><div class="v" id="chPeak">—</div></div>'
+      +'<div class="r"><div class="k">与目标差</div><div class="v" id="chErr">—</div></div>'
+      +'<div class="r"><div class="k">调节提示</div><div class="v" id="chHint">拖动温度滑杆</div></div>'
+      +'<div class="r"><div class="k">战绩（本会话）</div><div class="v" id="chScore">命中 0 / 0 轮</div></div>'
+      +'</div>'
+      +'<div class="ch-status" id="chStatus" aria-live="polite"></div>'
+      +'<button type="button" class="ch-btn" id="chNext">换一个目标</button>'
+      +'<div class="ch-note">峰值波长按本实验既有维恩位移实现计算（λ_max·T = 2.897771955×10⁻³ m·K），与上方普朗克谱曲线同一模型；挑战结果只记在当前页面会话内，不写入实验存档。</div>'
+      +'</div>';
+  }
   fb.innerHTML=h;
+  var chNext=E('chNext');
+  if(chNext)chNext.onclick=function(){
+    if(!challengeSession||!window.PHYS_BLACKBODY_CHALLENGE)return;
+    window.PHYS_BLACKBODY_CHALLENGE.advanceSession(challengeSession);
+    var target=E('chTarget');if(target)target.textContent=F(challengeSession.targetNm,0);
+    var status=E('chStatus');if(status)status.textContent='';
+    updateChallenge();
+  };
+  updateChallenge();
+}
+
+/* 挑战面板实时读数：随滑杆输入与动画节拍经 updateRO 调用。 */
+function updateChallenge(){
+  var api=window.PHYS_BLACKBODY_CHALLENGE;
+  if(!cur||!cur.challenge||!api||!challengeSession)return;
+  var peakEl=E('chPeak');if(!peakEl)return;
+  var res=api.evaluateSession(challengeSession,P[cur.challenge.paramKey]);
+  peakEl.textContent=res.peakNm===null?'—':F(res.peakNm,0)+' nm';
+  var errEl=E('chErr');
+  if(errEl)errEl.textContent=res.errorNm===null?'—':((res.errorNm>0?'+':'')+F(res.errorNm,0)+' nm');
+  var hintEl=E('chHint');
+  if(hintEl)hintEl.textContent=res.hit?'🎉 命中目标！':(res.hint==='hotter'?'峰值偏长 → 升高温度':(res.hint==='colder'?'峰值偏短 → 降低温度':'拖动温度滑杆'));
+  var tolEl=E('chTol');
+  if(tolEl&&res.toleranceNm!==null)tolEl.textContent=F(res.toleranceNm,0);
+  var scoreEl=E('chScore');
+  if(scoreEl)scoreEl.textContent='命中 '+challengeSession.hits+' / '+challengeSession.rounds+' 轮';
+  var statusEl=E('chStatus');
+  if(statusEl)statusEl.textContent=res.hit?'🎉 命中！峰值波长已进入目标容差带，点「换一个目标」继续下一轮。':'';
 }
 function updateRO(){
   if(!cur||!cur.readout)return;
   var ro=cur.readout(P,ST);
   for(var i=0;i<ro.length;i++){var el=E('ro_'+i);if(el)el.textContent=ro[i].v;}
+  updateChallenge();
 }
 
 function typeTxt(el2,txt){
