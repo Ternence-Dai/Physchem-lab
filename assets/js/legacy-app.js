@@ -333,6 +333,23 @@ function experimentArchiveLoadedVersion(rows){
   if(!rows.length)return 1;
   return rows.some(function(item){return item.experimentSnapshotVersion===1;})?1:0;
 }
+function denseExperimentArchiveArrayValues(value,maxLength){
+  try{
+    if(!Array.isArray(value)||value.length>maxLength)return null;
+    var keys=Reflect.ownKeys(value);
+    if(keys.length!==value.length+1)return null;
+    var values=[];
+    for(var index=0;index<value.length;index++){
+      var descriptor=Object.getOwnPropertyDescriptor(value,String(index));
+      if(!descriptor||!descriptor.enumerable||!Object.prototype.hasOwnProperty.call(descriptor,'value'))return null;
+      values.push(descriptor.value);
+    }
+    return values;
+  }catch(error){
+    // Revoked proxies and throwing reflection traps are invalid archive input.
+    return null;
+  }
+}
 function isValidExperimentSave(item){
   if(!item||typeof item!=='object'||Array.isArray(item))return false;
   var allowedFields=['name','time','params','note','readouts','formulaSnapshot','tutorSnapshot','experimentId','modelVersion','experimentSnapshotVersion','snapshotAt'];
@@ -350,16 +367,20 @@ function isValidExperimentSave(item){
      new Date(Date.parse(item.snapshotAt)).toISOString()!==item.snapshotAt))return false;
   if(item.note!==undefined && (typeof item.note!=='string'||item.note.length>1200||
      /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(item.note)))return false;
-  if(item.readouts!==undefined && (!Array.isArray(item.readouts)||item.readouts.length>30||
-     !item.readouts.every(function(row){
-       return !!row&&typeof row==='object'&&!Array.isArray(row)&&
-         typeof row.label==='string'&&row.label.trim().length>0&&row.label.length<=120&&
-         typeof row.value==='string'&&row.value.length<=180;
-     })))return false;
-  if(item.formulaSnapshot!==undefined && (!Array.isArray(item.formulaSnapshot)||
-     item.formulaSnapshot.length>20||!item.formulaSnapshot.every(function(row){
-       return typeof row==='string'&&row.length>0&&row.length<=300;
-     })))return false;
+  if(item.readouts!==undefined){
+    var readouts=denseExperimentArchiveArrayValues(item.readouts,30);
+    if(!readouts||!readouts.every(function(row){
+      return !!row&&typeof row==='object'&&!Array.isArray(row)&&
+        typeof row.label==='string'&&row.label.trim().length>0&&row.label.length<=120&&
+        typeof row.value==='string'&&row.value.length<=180;
+    }))return false;
+  }
+  if(item.formulaSnapshot!==undefined){
+    var formulas=denseExperimentArchiveArrayValues(item.formulaSnapshot,20);
+    if(!formulas||!formulas.every(function(row){
+      return typeof row==='string'&&row.length>0&&row.length<=300;
+    }))return false;
+  }
   if(item.tutorSnapshot!==undefined && (typeof item.tutorSnapshot!=='string'||item.tutorSnapshot.length>2400))return false;
   if(!item.params||typeof item.params!=='object'||Array.isArray(item.params))return false;
   var keys=Object.keys(item.params);

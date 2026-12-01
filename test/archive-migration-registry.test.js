@@ -221,6 +221,8 @@ test('cross-check: UI startup validator and domain registry agree on every fixtu
     { ...snapshotRow, note: 'x'.repeat(1201) },
     { ...legacyRow, params: { v0: '32' } },
     { ...legacyRow, unexpectedField: 1 },
+    { ...snapshotRow, readouts: Object.assign(new Array(2), { 1: { label: 'P', value: '1 Pa' } }) },
+    { ...snapshotRow, formulaSnapshot: Object.assign(new Array(2), { 1: 'formula' }) },
     { ...legacyRow, snapshotAt: '2026-11-20T10:00:00.000Z' },
     { name: 'No timestamp', params: { v0: 32 } },
     null, [1, 2], 'text'
@@ -228,6 +230,21 @@ test('cross-check: UI startup validator and domain registry agree on every fixtu
   for (const fixture of fixtures) {
     assert.equal(api.isValidExperimentSave(fixture), isValidExperimentArchiveRow(fixture),
       `verdicts must agree for: ${JSON.stringify(fixture).slice(0, 60)}`);
+  }
+});
+
+test('negative: sparse readout and formula arrays are rejected by both archive validators', () => {
+  const sparseReadouts = new Array(2);
+  sparseReadouts[1] = { label: 'Pressure', value: '1 Pa' };
+  const sparseFormula = new Array(2);
+  sparseFormula[1] = 'formula';
+  for (const candidate of [
+    { ...snapshotRow, readouts: sparseReadouts },
+    { ...snapshotRow, formulaSnapshot: sparseFormula }
+  ]) {
+    assert.equal(isValidExperimentArchiveRow(candidate), false);
+    const { api } = loadArchiveStore('[]');
+    assert.equal(api.isValidExperimentSave(candidate), false);
   }
 });
 
