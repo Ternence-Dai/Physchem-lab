@@ -8,6 +8,7 @@ const cataloguePath = 'assets/js/experiment-catalogue.js';
 const manifestPath = 'data/experiment-evidence-manifest.json';
 const source = fs.readFileSync(cataloguePath, 'utf8');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const register = fs.readFileSync('docs/EXPERIMENT_EVIDENCE_REGISTER.md', 'utf8');
 
 function extractBalanced(text, start, open, close) {
   let depth = 0, quote = null, escape = false, lineComment = false, blockComment = false;
@@ -288,6 +289,10 @@ assert.deepEqual(unresolvedUnitFields, ['k13.k', 'k27.A'],
 
 const pendingReferences = declared.filter(item =>
   item.scientificEvidence.formulaReferenceStatus === 'not_yet_item_verified').length;
+const documentedAssumptions = declared.filter(item =>
+  item.scientificEvidence.assumptionsStatus === 'documented').length;
+const measuredDatasets = declared.filter(item =>
+  item.scientificEvidence.measuredDatasetStatus === 'verified').length;
 const partialReferences = declared.filter(item =>
   item.scientificEvidence.formulaReferenceStatus === 'partially_verified').length;
 const verifiedReferences = declared.filter(item =>
@@ -310,4 +315,18 @@ console.log('Experiments: ' + declared.length +
   '; analytic reference-vector suites: ' + analyticBenchmarks +
   '; independent benchmark cases pending: ' + pendingBenchmarks +
   '; parameter labels requiring unit-semantic review: ' + unitNotSpecified + '.');
+const documentedSummary = [
+  `- **Formula-source status:** ${verifiedReferences} verified, ${partialReferences} partially verified, and ${pendingReferences} still pending item-level verification.`,
+  `- **Structured model assumptions:** ${documentedAssumptions} documented and ${pendingAssumptions} still pending structured documentation.`,
+  `- **Closed-form analytical reference vectors:** ${analyticBenchmarks} records (p1–p8) have verified equation-regression vectors; ${pendingBenchmarks} records have no such vector yet.`,
+  `- **Traceable measured datasets:** ${measuredDatasets} of ${declared.length} records currently have a verified measured dataset.`,
+  `- **Parameter labels requiring unit-semantic review:** ${unitNotSpecified} unresolved inputs (k13.k and k27.A).`
+];
+for (const line of documentedSummary) {
+  assert.ok(register.includes(line),
+    'evidence register summary must match the machine-readable manifest: ' + line);
+}
+assert.ok(register.includes('Analytical reference vectors are not measurements'),
+  'evidence register must distinguish analytical regression from measured-data validation');
+console.log('Evidence register document-to-manifest summary synchronization passed.');
 console.log('Candidate source IDs are discovery aids only, not verified citations or model validation.');
