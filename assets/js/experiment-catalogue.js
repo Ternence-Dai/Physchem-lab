@@ -811,11 +811,11 @@ var C3=[
  p:[P('E0','标准电势 E°',-2,2,0.05,1.1,'V'),P('n','转移电子数 n',1,4,1,2,'1'),P('Q','反应商 Q',1e-6,1e6,1e-6,1,'1')],
  f:['E=E°−(0.05916/n)·lgQ（0.05916 为 25 °C 时取值）','ΔG=−nFE','半电池电势，需与另一电极配对构成电池后判断自发性'],
  xR:[-6,6],yR:[-2,2],xT:12,yT:5,xL:'lg Q',yL:'电极电势 E (V)',col:'#22d3ee',
- fn:function(p,x){return p.E0-0.05916/p.n*x;},
+ fn:function(p,x){return window.PHYS_DOMAIN.nernstPotentialFromLog10Quotient({standardPotentialV:p.E0,electronCount:p.n,log10ReactionQuotient:x});},
  mk:[{x:0,l:'Q=1',c:'#fbbf24'}],
- ro:function(p){var E=p.E0-0.05916/p.n*Math.log10(p.Q);
+ ro:function(p){var E=window.PHYS_DOMAIN.nernstCellPotential({standardPotentialV:p.E0,electronCount:p.n,reactionQuotient:p.Q});
    return[{k:'实际电势 E',v:F(E,3)+' V'},{k:'标准电势 E°',v:p.E0+' V'},{k:'lg Q',v:F(Math.log10(p.Q),3)},{k:'转移电子 n',v:p.n},{k:'ΔG',v:F(-p.n*96485.33212*E/1000,2)+' kJ/mol'},{k:'自发性',v:'半电池电势，需与另一电极配对构成电池后判断自发性'}];},
- tt:function(p){var E=p.E0-0.05916/p.n*Math.log10(p.Q);
+ tt:function(p){var E=window.PHYS_DOMAIN.nernstCellPotential({standardPotentialV:p.E0,electronCount:p.n,reactionQuotient:p.Q});
    return'【模型】能斯特方程 E=E°−(0.05916/n)·lgQ（0.05916 为 25 °C 时取值）。\n\n【推演】\n· E='+F(E,3)+' V\n· ΔG=−nFE='+F(-p.n*96485.33212*E/1000,2)+' kJ/mol\n\n【结论】此 E 为半电池电势，需与另一电极配对构成电池后判断自发性。\n\n【延伸】这是原电池、电解池、pH 电极、生物膜电位的基础。';}}
 ];
 for(var i=0;i<C3.length;i++){EXP.push(mkCurve(C3[i]));}
@@ -983,8 +983,8 @@ var C5=[
 {id:'k9',name:'原电池电动势(Nernst)',cat:'化学',tags:['电化学','电池'],br:'电池电动势随浓度变化，遵循 Nernst 方程。',
  p:[P('E0','标准电动势 E°',0.1,3,0.05,1.1,'V'),P('n','电子数 n',1,4,1,2,'1'),P('Q','反应商 Q',1e-6,1e6,1e-6,1,'1')],
  f:['E=E°−(0.05916/n)·lgQ','ΔG=−nFE','E>0 电池自发'],
- xR:[1e-6,1e6],yR:[0,2],xT:10,yT:5,xL:'lg Q',yL:'E (V)',col:'#34d399',
- fn:function(p,x){return p.E0-0.05916/p.n*Math.log10(x);},
+ xR:[-6,6],yR:[0,2],xT:12,yT:5,xL:'lg Q',yL:'E (V)',col:'#34d399',
+ fn:function(p,x){return window.PHYS_DOMAIN.nernstPotentialFromLog10Quotient({standardPotentialV:p.E0,electronCount:p.n,log10ReactionQuotient:x});},
  ro:function(p){var E=p.E0-0.05916/p.n*Math.log10(p.Q);
    return[{k:'E',v:F(E,4)+' V'},{k:'E°',v:p.E0+' V'},{k:'n',v:p.n},{k:'lg Q',v:F(Math.log10(p.Q),2)},{k:'ΔG',v:F(-p.n*96485.33212*E/1000,3)+' kJ/mol'},{k:'ΔG°',v:F(-p.n*96485.33212*p.E0/1000,3)+' kJ/mol'}];},
  tt:function(p){var E=p.E0-0.05916/p.n*Math.log10(p.Q);
