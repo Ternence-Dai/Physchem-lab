@@ -18,10 +18,11 @@ A passing software test is not experimental validation. A source candidate is no
 The manifest records all 108 experiment IDs, names, categories, tags, source-group, formula counts, parameter labels, numeric bounds, defaults, and visible units. It was generated from the catalogue Git blob recorded inside the manifest.
 
 - 108 unique experiment records are required.
-- Every record currently has \`formulaReferenceStatus=not_yet_item_verified\`.
-- Every record currently has \`assumptionsStatus=not_structured\`.
-- Every record currently has \`independentBenchmarkStatus=not_supplied\`.
-- Blank parameter units are marked \`not_specified_requires_review\`; the validator does not silently infer that a blank string means dimensionless.
+- **Formula-source status:** 21 verified, 2 partially verified, and 85 still pending item-level verification.
+- **Structured model assumptions:** 23 documented and 85 still pending structured documentation.
+- **Closed-form analytical reference vectors:** 8 records (p1–p8) have verified equation-regression vectors; 100 records have no such vector yet.
+- **Traceable measured datasets:** 0 of 108 records currently have a verified measured dataset. Analytical reference vectors are not measurements, calibration, uncertainty quantification, or real-world predictive validation.
+- **Parameter labels requiring unit-semantic review:** 2 unresolved inputs (k13.k and k27.A). Blank units are not silently inferred to mean dimensionless.
 
 The register also lists candidate reference works by broad subject. Candidate references are research starting points only. Each formula still requires exact item-level mapping and review before its status may be changed to verified.
 
