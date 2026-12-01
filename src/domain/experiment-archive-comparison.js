@@ -239,8 +239,10 @@ export function compareExperimentArchiveSnapshots(left, right) {
     return blocked("档案名称或时间标签必须是长度不超过 120 个字符的纯文本。");
   }
   if (!isSafeSnapshotObject(left.params) || !isSafeSnapshotObject(right.params) ||
-      !Array.isArray(left.readouts) || !Array.isArray(right.readouts)) {
-    return blocked("档案缺少有效的参数对象（必须为安全的 JSON 参数对象）或结果快照，或参数结构超出安全边界，无法完成对照。");
+      !Array.isArray(left.readouts) || !Array.isArray(right.readouts) ||
+      !isSafeSnapshotObject({ readouts: left.readouts }) ||
+      !isSafeSnapshotObject({ readouts: right.readouts })) {
+    return blocked("档案缺少有效的参数对象或结果快照；参数与结果读数必须符合安全 JSON 结构及安全边界，无法完成对照。");
   }
   if (left.readouts.length > MAX_ARCHIVE_READOUTS ||
       right.readouts.length > MAX_ARCHIVE_READOUTS) {
