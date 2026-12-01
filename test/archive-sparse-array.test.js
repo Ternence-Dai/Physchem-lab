@@ -142,3 +142,38 @@ test("archive comparison rejects arrays with replaced prototypes without invokin
   assert.equal(result.compatible, false);
   assert.equal(getterCalls, 0);
 });
+
+
+test("archive comparison rejects sparse readout arrays", () => {
+  const readouts = [];
+  readouts.length = 2;
+  readouts[1] = { label: "Pressure", value: "1 Pa" };
+
+  const result = compareExperimentArchiveSnapshots(base, {
+    ...base,
+    readouts
+  });
+
+  assert.equal(result.compatible, false);
+  assert.match(result.reason, /安全 JSON 结构/);
+});
+
+test("archive comparison rejects readout accessors without invoking getters", () => {
+  let getterCalls = 0;
+  const readout = { value: "1 Pa" };
+  Object.defineProperty(readout, "label", {
+    enumerable: true,
+    get() {
+      getterCalls += 1;
+      throw new Error("readout getter must not execute");
+    }
+  });
+
+  const result = compareExperimentArchiveSnapshots(base, {
+    ...base,
+    readouts: [readout]
+  });
+
+  assert.equal(result.compatible, false);
+  assert.equal(getterCalls, 0);
+});
