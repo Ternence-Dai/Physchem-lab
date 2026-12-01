@@ -541,21 +541,22 @@ const EXPERIMENT_ARCHIVE_ROW_FIELDS = Object.freeze([
 // Archive arrays must be dense plain JSON arrays. Array.prototype.every()
 // skips holes, which would otherwise let a sparse readout/formula array pass
 // validation and then serialize as null entries that fail on the next load.
-function isDenseArchiveArray(value, maxLength) {
+function denseArchiveArrayValues(value, maxLength) {
   try {
-    if (!Array.isArray(value) || value.length > maxLength ||
-        Object.getPrototypeOf(value) !== Array.prototype) return false;
+    if (!Array.isArray(value) || value.length > maxLength) return null;
     const keys = Reflect.ownKeys(value);
-    if (keys.length !== value.length + 1) return false;
+    if (keys.length !== value.length + 1) return null;
+    const values = [];
     for (let index = 0; index < value.length; index += 1) {
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
       if (!descriptor || !descriptor.enumerable ||
-          !Object.prototype.hasOwnProperty.call(descriptor, "value")) return false;
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+      values.push(descriptor.value);
     }
-    return true;
+    return values;
   } catch {
     // Revoked proxies and throwing reflection traps are never valid archives.
-    return false;
+    return null;
   }
 }
 
@@ -580,14 +581,18 @@ export function isValidExperimentArchiveRow(row) {
       new Date(Date.parse(row.snapshotAt)).toISOString() !== row.snapshotAt)) return false;
   if (row.note !== undefined && (typeof row.note !== "string" || row.note.length > 1200 ||
       /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(row.note))) return false;
-  if (row.readouts !== undefined && (!isDenseArchiveArray(row.readouts, 30) ||
-      !row.readouts.every(entry =>
-        !!entry && typeof entry === "object" && !Array.isArray(entry) &&
-        typeof entry.label === "string" && entry.label.trim().length > 0 && entry.label.length <= 120 &&
-        typeof entry.value === "string" && entry.value.length <= 180))) return false;
-  if (row.formulaSnapshot !== undefined && (!isDenseArchiveArray(row.formulaSnapshot, 20) ||
-      !row.formulaSnapshot.every(entry =>
-        typeof entry === "string" && entry.length > 0 && entry.length <= 300))) return false;
+  if (row.readouts !== undefined) {
+    const readouts = denseArchiveArrayValues(row.readouts, 30);
+    if (!readouts || !readouts.every(entry =>
+      !!entry && typeof entry === "object" && !Array.isArray(entry) &&
+      typeof entry.label === "string" && entry.label.trim().length > 0 && entry.label.length <= 120 &&
+      typeof entry.value === "string" && entry.value.length <= 180)) return false;
+  }
+  if (row.formulaSnapshot !== undefined) {
+    const formulas = denseArchiveArrayValues(row.formulaSnapshot, 20);
+    if (!formulas || !formulas.every(entry =>
+      typeof entry === "string" && entry.length > 0 && entry.length <= 300)) return false;
+  }
   if (row.tutorSnapshot !== undefined &&
       (typeof row.tutorSnapshot !== "string" || row.tutorSnapshot.length > 2400)) return false;
   if (!row.params || typeof row.params !== "object" || Array.isArray(row.params)) return false;
