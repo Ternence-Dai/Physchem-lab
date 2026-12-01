@@ -112,6 +112,7 @@ function renderCurveChart(){
 function mkCurve(g){
   return {id:g.id,name:g.name,cat:g.cat,tags:g.tags,brief:g.brief,params:g.p,formulas:g.f,curve:typeof g.draw==='function'?null:g,
     challenge:g.ch||null,
+    predict:g.pv||null,
     resetOnChange:!!g.rc,init:function(){return{t:0};},step:function(p,dt,st){st.t=(st.t||0)+dt;},
     draw:function(c,W,H,p,st){
       // Curve models may provide a physical diagram (for example, Snell-law rays).
@@ -182,6 +183,9 @@ var paused=false;
 /* 测量挑战（当前仅 o4 黑体辐射声明 challenge）：会话状态只存在于这个
  * 内存变量里，切换实验即重置，不写 localStorage、不进实验存档。 */
 var challengeSession=null;
+/* 预测—验证挑战（当前仅 o5 光电效应声明 pv）：预测与战绩同样只存
+ * 这个内存变量，切换实验即重置，不写 localStorage、不进实验存档。 */
+var pvSession=null;
 /* ---------------- 本地错误事件账（第四波 #4 范式复制） ----------------
  * 档案加载损坏、导入被拒、保存失败等失败路径在此留一条结构化事件
  * （kind + 时间 + 白名单 context 摘要 + 指纹），只存本地独立键，
@@ -774,6 +778,7 @@ function selectExp(id){
   setExperimentSidebarOpen(false);
   cur=f;window.__physchemDrawError=null;window.__physchemStepError=null;P={};
   challengeSession=null;
+  pvSession=null;
   var noteField=E('experimentNote');if(noteField)noteField.value='';
   updateExperimentNoteCount();
   for(var j=0;j<cur.params.length;j++)P[cur.params[j].key]=cur.params[j].value;
@@ -849,6 +854,32 @@ function buildPanel(){
       +'<div class="ch-note">峰值波长按本实验既有维恩位移实现计算（λ_max·T = 2.897771955×10⁻³ m·K），与上方普朗克谱曲线同一模型；挑战结果只记在当前页面会话内，不写入实验存档。</div>'
       +'</div>';
   }
+  if(cur.predict&&window.PHYS_PHOTOELECTRIC_CHALLENGE){
+    pvSession=window.PHYS_PHOTOELECTRIC_CHALLENGE.createSession();
+    h+='<div class="ch" id="pvBox">'
+      +'<div class="fi">\U0001F52E 预测—验证：先按当前 λ 与 W 写下预测，锁定后一键按模型验证，对照上方曲线与读数看你猜得准不准</div>'
+      +'<div class="ro">'
+      +'<div class="r"><div class="k">当前波长 λ</div><div class="v" id="pvLam">—</div></div>'
+      +'<div class="r"><div class="k">当前逸出功 W</div><div class="v" id="pvW">—</div></div>'
+      +'<div class="r"><div class="k">红限波长 λ₀（模型计算）</div><div class="v" id="pvThreshold">—</div></div>'
+      +'<div class="r"><div class="k">战绩（本会话）</div><div class="v" id="pvScore">预测 0 轮</div></div>'
+      +'</div>'
+      +'<div class="pv-row">'
+      +'<label class="pv-opt"><input type="radio" name="pvEmit" id="pvEmitYes" value="yes"> 能打出光电子</label>'
+      +'<label class="pv-opt"><input type="radio" name="pvEmit" id="pvEmitNo" value="no"> 不能打出光电子</label>'
+      +'</div>'
+      +'<div class="pv-row"><label for="pvVolt">预测遏止电压 U₀（预测「能」时填，单位 V）</label> '
+      +'<input type="number" id="pvVolt" min="0" step="0.05" inputmode="decimal" placeholder="如 0.80"></div>'
+      +'<div class="pv-row">'
+      +'<button type="button" class="ch-btn" id="pvLock">锁定预测</button> '
+      +'<button type="button" class="ch-btn" id="pvVerify" disabled>一键验证</button> '
+      +'<button type="button" class="ch-btn" id="pvNext">下一题</button>'
+      +'</div>'
+      +'<div class="ch-status" id="pvStatus" aria-live="polite"></div>'
+      +'<div class="pv-result" id="pvResult"></div>'
+      +'<div class="ch-note">按本实验既有光电方程计算：E=hc/λ（hc=1240 eV·nm）、Ek=max(0, E−W)、红限 λ₀=hc/W、遏止电压 U₀=Ek/e；曲线上的红限标记位置即由 λ₀=hc/W 实时算出（不再写死）。预测基于锁定时的 λ 与 W，锁定后再拖滑杆不影响本题。预测与战绩只记在当前页面会话内，不写入实验存档。</div>'
+      +'</div>';
+  }
   fb.innerHTML=h;
   var chNext=E('chNext');
   if(chNext)chNext.onclick=function(){
@@ -858,7 +889,82 @@ function buildPanel(){
     var status=E('chStatus');if(status)status.textContent='';
     updateChallenge();
   };
+  var pvLock=E('pvLock');
+  if(pvLock)pvLock.onclick=function(){
+    var api=window.PHYS_PHOTOELECTRIC_CHALLENGE;
+    if(!pvSession||!api||!cur.predict)return;
+    var yesEl=E('pvEmitYes'),noEl=E('pvEmitNo'),status=E('pvStatus');
+    if(!yesEl||!noEl||(!yesEl.checked&&!noEl.checked)){
+      if(status)status.textContent='先选一下：能还是不能打出光电子？';
+      return;
+    }
+    var emit=yesEl.checked;
+    var voltEl=E('pvVolt');
+    var stoppingV=emit?(voltEl?Number(voltEl.value):NaN):null;
+    if(!api.lockPrediction(pvSession,{emit:emit,stoppingV:stoppingV},P[cur.predict.lamKey],P[cur.predict.wKey])){
+      if(status)status.textContent='预测「能」时请填一个不小于 0 的遏止电压（V）。';
+      return;
+    }
+    var result=E('pvResult');if(result)result.textContent='';
+    updatePV();
+  };
+  var pvVerify=E('pvVerify');
+  if(pvVerify)pvVerify.onclick=function(){
+    var api=window.PHYS_PHOTOELECTRIC_CHALLENGE;
+    if(!pvSession||!api)return;
+    var res=api.verifyPrediction(pvSession);
+    if(!res)return;
+    var result=E('pvResult');
+    if(result){
+      var lines=[];
+      lines.push('验证参数：λ='+F(res.lambdaNm,0)+' nm，W='+F(res.workFunctionEv,2)+' eV（锁定预测时的取值）');
+      lines.push('实际：光子能量 E='+F(res.photonEnergyEv,2)+' eV，红限 λ₀='+F(res.thresholdNm,0)+' nm → '+(res.actualEmit?('能打出光电子，最大动能 Ek='+F(res.actualKineticEv,2)+' eV，遏止电压 U₀='+F(res.actualStoppingV,2)+' V'):'不能打出光电子（E ≤ W）'));
+      lines.push('发射判定：你预测「'+(res.predictedEmit?'能':'不能')+'」——'+(res.emissionHit?'✔ 猜对了':'✘ 猜错了'));
+      if(res.voltageHit===null)lines.push('电压判定：实际未发射，本题无遏止电压可比，不计入电压战绩');
+      else if(res.predictedEmit)lines.push('电压判定：你预测 U₀='+F(res.predictedStoppingV,2)+' V，实际 '+F(res.actualStoppingV,2)+' V（容差 ±'+F(res.toleranceV,2)+' V）——'+(res.voltageHit?'✔ 在容差内':'✘ 超出容差'));
+      else lines.push('电压判定：实际能发射但你预测「不能」，电压无从作答——✘ 记错');
+      result.textContent=lines.join('\n');
+    }
+    var status=E('pvStatus');
+    if(status)status.textContent=res.emissionHit?'🎉 发射判定猜对了！调一调 λ 或 W，点「下一题」再来一轮。':'发射判定没猜对——看看上方红限标记与读数，点「下一题」再试。';
+    updatePV();
+  };
+  var pvNext=E('pvNext');
+  if(pvNext)pvNext.onclick=function(){
+    var api=window.PHYS_PHOTOELECTRIC_CHALLENGE;
+    if(!pvSession||!api)return;
+    api.resetRound(pvSession);
+    var yesEl=E('pvEmitYes'),noEl=E('pvEmitNo'),voltEl=E('pvVolt');
+    if(yesEl)yesEl.checked=false;
+    if(noEl)noEl.checked=false;
+    if(voltEl)voltEl.value='';
+    var result=E('pvResult');if(result)result.textContent='';
+    var status=E('pvStatus');if(status)status.textContent='';
+    updatePV();
+  };
   updateChallenge();
+  updatePV();
+}
+
+/* 预测—验证面板：随滑杆输入经 updateRO 刷新当前情境读数与战绩。 */
+function updatePV(){
+  var api=window.PHYS_PHOTOELECTRIC_CHALLENGE;
+  if(!cur||!cur.predict||!api||!pvSession)return;
+  var lamEl=E('pvLam');if(!lamEl)return;
+  var lam=P[cur.predict.lamKey],w=P[cur.predict.wKey];
+  lamEl.textContent=F(lam,0)+' nm';
+  var wEl=E('pvW');if(wEl)wEl.textContent=F(w,2)+' eV';
+  var thEl=E('pvThreshold');
+  if(thEl){var th=api.thresholdWavelengthNm(w);thEl.textContent=th===null?'—':(F(th,0)+' nm');}
+  var scoreEl=E('pvScore');
+  if(scoreEl)scoreEl.textContent='预测 '+pvSession.rounds+' 轮 · 发射对 '+pvSession.emissionCorrect+' · 电压对 '+pvSession.voltageCorrect+'/'+pvSession.voltageRounds;
+  var verifyBtn=E('pvVerify');
+  if(verifyBtn)verifyBtn.disabled=!pvSession.pending;
+  var status=E('pvStatus');
+  if(status&&pvSession.pending){
+    var p=pvSession.pending;
+    status.textContent='已锁定：在 λ='+F(p.lambdaNm,0)+' nm、W='+F(p.workFunctionEv,2)+' eV 下预测「'+(p.emit?('能，U₀≈'+F(p.stoppingV,2)+' V'):'不能')+'」，点「一键验证」。';
+  }
 }
 
 /* 挑战面板实时读数：随滑杆输入与动画节拍经 updateRO 调用。 */
@@ -884,6 +990,7 @@ function updateRO(){
   var ro=cur.readout(P,ST);
   for(var i=0;i<ro.length;i++){var el=E('ro_'+i);if(el)el.textContent=ro[i].v;}
   updateChallenge();
+  updatePV();
 }
 
 function typeTxt(el2,txt){

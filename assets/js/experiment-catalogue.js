@@ -519,7 +519,8 @@ var C1=[
  f:['Ek_max=hν−W','红限 ν₀=W/h','遏止电压 U₀=Ek_max/e'],
  xR:[200,700],yR:[0,5],xT:10,yT:5,xL:'波长 λ (nm)',yL:'光电子最大动能 (eV)',col:'#fbbf24',
  fn:function(p,x){var hc=1240;var E=hc/x;return Math.max(0,E-p.W);},
- mk:[{x:540,l:'红限',c:'#f87171'}],
+ mk:[{x:function(p){return 1240/p.W;},l:'红限',c:'#f87171'}],
+ pv:{lamKey:'lam',wKey:'W'},
  ro:function(p){var hc=1240;var E=hc/p.lam;var Ek=Math.max(0,E-p.W);
    return[{k:'光子能量',v:F(E,2)+' eV'},{k:'逸出功 W',v:p.W+' eV'},{k:'最大动能',v:F(Ek,2)+' eV'},{k:'红限波长',v:F(hc/p.W,0)+' nm'},{k:'遏止电压',v:F(Ek,2)+' V'},{k:'能否光电',v:E>p.W?'能':'不能'}];},
  tt:function(p){var hc=1240;var E=hc/p.lam;var Ek=Math.max(0,E-p.W);return'【模型】光电方程 Ek=hν−W，光子的能量被电子一次性吸收。\n\n【推演】\n· 光子能量='+F(E,2)+' eV\n· 逸出功='+p.W+' eV\n· Ek='+F(Ek,2)+' eV\n· 红限='+F(hc/p.W,0)+' nm\n\n【结论】'+(E>p.W?'光子能量超过逸出功，能发生光电效应。':'光子能量不足，无法光电效应。')+'\n\n【延伸】爱因斯坦因此获1921年诺贝尔物理学奖。';}},

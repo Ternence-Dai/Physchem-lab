@@ -4,7 +4,7 @@
   "warning": "This is an evidence-gap register generated from the current catalogue. Candidate references are research starting points only; no item-level formula citation, assumption review, laboratory benchmark or experimental-data validation is claimed.",
   "sourceCatalogue": {
     "path": "assets/js/experiment-catalogue.js",
-    "gitBlobSha": "29217a1bb0f225cb4411c5fd3a4bb8279feffce3",
+    "gitBlobSha": "2927b462bac994d6262edacf762f38a714a4d4b5",
     "experimentCount": 108
   },
   "statusDefinitions": {
@@ -6791,6 +6791,12 @@
       "change": "Re-sync sourceCatalogue gitBlobSha after the o4 blackbody interactive deepening changed the catalogue source.",
       "status": "Catalogue diff audited: the only changes are two added fields on o4 — an mk peak marker whose position follows the temperature via the experiment's existing Wien displacement expression, and a ch challenge declaration on its existing temperature parameter. No experiment name, category, tag, formula or parameter content changed.",
       "note": "Hash re-sync only; no evidence record, status or conclusion in this register was added, removed or altered. The challenge reuses the existing Wien/Planck model of o4; no new formula or measured data is claimed."
+    },
+    {
+      "date": "2026-11-30",
+      "change": "Re-sync sourceCatalogue gitBlobSha after the o5 photoelectric predict-verify deepening changed the catalogue source.",
+      "status": "Catalogue diff audited: the only changes are on o5 — its red-limit mk marker position changed from the hardcoded 540 to the experiment's existing threshold expression hc/W (1240/p.W, the same expression its readout already used; 540 only approximated it at the default W = 2.3), and a pv predict-verify declaration was added on its existing lam/W parameters. No experiment name, category, tag, formula or parameter content changed.",
+      "note": "Hash re-sync only; no evidence record, status or conclusion in this register was added, removed or altered. The predict-verify challenge reuses the existing photoelectric-equation model of o5 (Ek = max(0, hc/λ − W), U0 = Ek/e); no new formula or measured data is claimed."
     }
   ]
 }

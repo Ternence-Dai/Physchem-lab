@@ -100,3 +100,9 @@ img,svg,canvas,video{max-width:100%}
 .ch-btn{margin-top:6px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);color:#fbbf24;border-radius:8px;padding:6px 14px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600}
 .ch-btn:hover{background:rgba(251,191,36,.2)}
 .ch-note{margin-top:8px;font-size:10px;color:var(--dm);line-height:1.6}
+.pv-row{margin-top:8px;font-size:11px}
+.pv-opt{margin-right:14px;cursor:pointer}
+.pv-opt input{margin-right:4px}
+#pvVolt{width:90px;background:rgba(10,22,38,.6);border:1px solid rgba(120,160,220,.35);border-radius:6px;color:#dbe7f3;padding:5px 8px;font-family:inherit;font-size:11px}
+.ch-btn:disabled{opacity:.45;cursor:not-allowed}
+.pv-result{margin-top:8px;font-size:11px;line-height:1.7;white-space:pre-line}
