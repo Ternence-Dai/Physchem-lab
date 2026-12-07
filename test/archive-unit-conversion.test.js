@@ -22,7 +22,7 @@ test("archive comparison converts pressure units through the explicit SI allowli
   const result = compare("1 bar(abs)", "100 kPa(abs)");
   assert.equal(result.comparable, true);
   assert.equal(result.converted, true);
-  assert.equal(result.unit, "bar");
+  assert.equal(result.unit, "bar(abs)");
   assert.equal(result.delta, 0);
   assert.match(result.reason, /已按受控换算表转换/);
 });
@@ -85,7 +85,7 @@ test("archive comparison refuses unknown or cross-dimension unit conversions", (
 });
 
 test("archive comparison reports non-finite converted deltas as incomparable", () => {
-  const result = compare("1 Pa", "1e308 MPa");
+  const result = compare("1 Pa(abs)", "1e308 MPa(abs)");
   assert.equal(result.comparable, false);
   assert.equal(result.delta, null);
   assert.match(result.reason, /换算结果超出数值范围/);
