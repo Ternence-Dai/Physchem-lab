@@ -77,10 +77,21 @@ function numericValueAndUnit(raw) {
 }
 
 const SAFE_READOUT_UNITS = Object.freeze({
-  Pa: Object.freeze({ dimension: "pressure", scale: 1, offset: 0 }),
-  kPa: Object.freeze({ dimension: "pressure", scale: 1000, offset: 0 }),
-  MPa: Object.freeze({ dimension: "pressure", scale: 1_000_000, offset: 0 }),
-  bar: Object.freeze({ dimension: "pressure", scale: 100_000, offset: 0 }),
+  // Bare pressure symbols intentionally carry an unknown pressure reference
+  // basis. Same-symbol values can still be differenced, but cross-unit
+  // conversion is blocked until both records explicitly say abs or gauge.
+  Pa: Object.freeze({ dimension: "pressure-unspecified-Pa", pressureBasis: "unspecified", scale: 1, offset: 0 }),
+  kPa: Object.freeze({ dimension: "pressure-unspecified-kPa", pressureBasis: "unspecified", scale: 1000, offset: 0 }),
+  MPa: Object.freeze({ dimension: "pressure-unspecified-MPa", pressureBasis: "unspecified", scale: 1_000_000, offset: 0 }),
+  bar: Object.freeze({ dimension: "pressure-unspecified-bar", pressureBasis: "unspecified", scale: 100_000, offset: 0 }),
+  "Pa(abs)": Object.freeze({ dimension: "pressure-absolute", pressureBasis: "absolute", scale: 1, offset: 0 }),
+  "kPa(abs)": Object.freeze({ dimension: "pressure-absolute", pressureBasis: "absolute", scale: 1000, offset: 0 }),
+  "MPa(abs)": Object.freeze({ dimension: "pressure-absolute", pressureBasis: "absolute", scale: 1000000, offset: 0 }),
+  "bar(abs)": Object.freeze({ dimension: "pressure-absolute", pressureBasis: "absolute", scale: 100000, offset: 0 }),
+  "Pa(g)": Object.freeze({ dimension: "pressure-gauge", pressureBasis: "gauge", scale: 1, offset: 0 }),
+  "kPa(g)": Object.freeze({ dimension: "pressure-gauge", pressureBasis: "gauge", scale: 1000, offset: 0 }),
+  "MPa(g)": Object.freeze({ dimension: "pressure-gauge", pressureBasis: "gauge", scale: 1000000, offset: 0 }),
+  "bar(g)": Object.freeze({ dimension: "pressure-gauge", pressureBasis: "gauge", scale: 100000, offset: 0 }),
   K: Object.freeze({ dimension: "temperature", scale: 1, offset: 0 }),
   "°C": Object.freeze({ dimension: "temperature", scale: 1, offset: 273.15 }),
   V: Object.freeze({ dimension: "voltage", scale: 1, offset: 0 }),
@@ -105,7 +116,17 @@ function compareReadoutValues(left, right) {
   const leftDefinition = SAFE_READOUT_UNITS[left.unit];
   const rightDefinition = SAFE_READOUT_UNITS[right.unit];
   if (!leftDefinition || !rightDefinition || leftDefinition.dimension !== rightDefinition.dimension) {
-    return { comparable: false, delta: null, unit: "", converted: false, reason: "单位不同且不在受控换算表内，不自动换算" };
+    const pressureBasisUnspecified = leftDefinition?.pressureBasis === "unspecified" ||
+      rightDefinition?.pressureBasis === "unspecified";
+    const pressureBasisMismatch = leftDefinition?.pressureBasis && rightDefinition?.pressureBasis &&
+      leftDefinition.pressureBasis !== rightDefinition.pressureBasis &&
+      leftDefinition.pressureBasis !== "unspecified" && rightDefinition.pressureBasis !== "unspecified";
+    const reason = pressureBasisUnspecified
+      ? "压力单位未标明绝压或表压基准，不允许跨单位自动换算"
+      : pressureBasisMismatch
+        ? "绝压与表压基准不同；缺少当地大气压证据时不允许换算"
+        : "单位不同且不在受控换算表内，不自动换算";
+    return { comparable: false, delta: null, unit: "", converted: false, reason };
   }
   const rightInLeftUnit = (
     right.value * rightDefinition.scale + rightDefinition.offset - leftDefinition.offset
