@@ -23,6 +23,16 @@ This document describes the shared numerical functions in `src/domain/index.js`.
 | `inclinedPlaneAcceleration` | Incline angle: degrees; friction coefficient: dimensionless; gravity: m/s² | Acceleration down the plane: m/s² | a = g × (sin θ - μ cos θ), clamped to zero below the sliding threshold. It treats the supplied coefficient as both threshold and sliding coefficient; real static and kinetic coefficients can differ. |
 | `springOscillator` | Mass: kg; spring constant: N/m; displacement: m; velocity: m/s | Acceleration: m/s²; angular frequency: rad/s; period: s; kinetic, elastic, and total energy: J | Ideal linear spring and undamped motion. a = -k×x/m; ω = sqrt(k/m); E = 0.5×m×v² + 0.5×k×x². |
 
+## Experiment archive comparison: pressure reference basis
+
+Archive comparison may calculate a cross-unit pressure delta only when both readouts explicitly declare the same pressure reference basis:
+- `Pa(abs)`, `kPa(abs)`, `MPa(abs)`, `bar(abs)` share the absolute-pressure dimension.
+- `Pa(g)`, `kPa(g)`, `MPa(g)`, `bar(g)` share the gauge-pressure dimension.
+- Bare `Pa`, `kPa`, `MPa`, and `bar` retain exact same-symbol comparisons but are treated as reference-basis-unspecified; cross-unit conversion is blocked.
+- Absolute and gauge pressure are never converted into one another without a traceable local atmospheric-pressure value and a separate, explicit transformation. A numeric difference between gauge and absolute pressure is not valid merely because both use bar or pascals.
+
+This is deliberately fail-closed: pressure basis is a measurand semantic, not a scale prefix. Historical archives with only bare pressure units remain comparable when both labels are identical, but a cross-unit comparison is reported as incomparable rather than guessed.
+
 ## UI integration requirements
 
 - Experiment animations, readouts, and tutor explanations must call the shared domain function for calculated quantities. They must not reimplement the same equation in the catalogue.
