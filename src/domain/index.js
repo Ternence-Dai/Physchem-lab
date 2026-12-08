@@ -867,3 +867,5 @@ export function parseUnifiedBackupEnvelope(payload) {
   }
   return rows;
 }
+
+export { propagateStandardUncertainty } from "./uncertainty.js";
