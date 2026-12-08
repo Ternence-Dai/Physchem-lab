@@ -65,3 +65,16 @@ The ideal strong-electrolyte titration model uses the signed excess concentratio
 - pH = -log10([H+])
 
 This prevents ultra-dilute strong-acid inputs (below 10^-7 mol/L) from incorrectly appearing basic and keeps ultra-dilute base solutions close to neutral. The model still treats concentrations as activities and is not a high-ionic-strength activity-coefficient model; concentrated-solution pH remains an approximation.
+
+ 
+## First-order uncertainty propagation
+
+The exported function propagateStandardUncertainty({ value, components, coverageFactor = 2 }) provides a reusable uncertainty budget for calculated outputs. Each component supplies a unique name, a local sensitivity coefficient (partial derivative of output with respect to input), and the input standard uncertainty in units consistent with that coefficient.
+
+For mutually independent inputs, the combined standard uncertainty is the square root of the sum of squared sensitivity-weighted input uncertainties:
+
+u_c(y) = sqrt(sum_i(((partial y / partial x_i) * u(x_i))^2))
+
+The result reports each signed output contribution, its fraction of the output variance, expanded uncertainty U = k * u_c, and relative standard uncertainty. The default coverage factor is k = 2; it is a reporting multiplier, not a guarantee of a particular confidence level.
+
+This implementation is a first-order Taylor approximation and assumes independent input quantities. It does not yet accept covariance/correlation matrices, infer derivatives, convert units, or replace Monte Carlo propagation for strongly nonlinear models or large input uncertainties. A zero-valued output has no finite relative uncertainty, so the relative fields are null; its absolute uncertainty remains available.
