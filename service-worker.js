@@ -2,13 +2,16 @@
 
 // Physchem Lab PWA: cache public application assets only. Experiment runs,
 // measurements, notebook content and future instrument/API payloads are network-only.
-const CACHE = 'physchem-v9';
+const CACHE = 'physchem-v10';
 const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/maskable.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/maskable-512.png',
   './assets/css/legacy-app.css',
   './assets/css/product-system.css',
   './assets/css/workspace-v5.css',
