@@ -313,6 +313,16 @@ function exportErrorLog(){
   }
 }
 var SAVE_KEY='physchem_lab_saved_experiments_v1';
+
+// Synchronous mirror: startup validation runs before the domain module can load.
+function isValidParameterUnitReviewSnapshot(experimentId,snapshot){
+  var expected=experimentId==='k13'?['k']:(experimentId==='k27'?['A']:null);
+  if(!expected||!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))return false;
+  var fields=Object.keys(snapshot).sort();
+  if(fields.length!==2||fields[0]!=='schemaVersion'||fields[1]!=='unresolvedKeys'||snapshot.schemaVersion!==1)return false;
+  var keys=denseExperimentArchiveArrayValues(snapshot.unresolvedKeys,4);
+  return !!keys&&keys.length===expected.length&&keys.every(function(key,index){return typeof key==='string'&&key===expected[index];});
+}
 var ARCHIVE_MODEL_VERSION='physchem-engine-v2';
 var saves=[];
 var archiveCompareSelection=[];
@@ -352,13 +362,15 @@ function denseExperimentArchiveArrayValues(value,maxLength){
 }
 function isValidExperimentSave(item){
   if(!item||typeof item!=='object'||Array.isArray(item))return false;
-  var allowedFields=['name','time','params','note','readouts','formulaSnapshot','tutorSnapshot','experimentId','modelVersion','experimentSnapshotVersion','snapshotAt'];
+  var allowedFields=['name','time','params','note','readouts','formulaSnapshot','tutorSnapshot','experimentId','modelVersion','experimentSnapshotVersion','snapshotAt','parameterUnitReview'];
   if(Object.keys(item).some(function(key){return allowedFields.indexOf(key)===-1;}))return false;
   if(typeof item.name!=='string'||!item.name.trim()||item.name.length>160)return false;
   if(typeof item.time!=='string'||!item.time.trim()||item.time.length>80)return false;
   if(item.experimentId!==undefined && (typeof item.experimentId!=='string'||!item.experimentId.trim()||item.experimentId.length>80))return false;
   if(item.modelVersion!==undefined && (typeof item.modelVersion!=='string'||!item.modelVersion.trim()||item.modelVersion.length>80))return false;
   if(item.experimentSnapshotVersion!==undefined && item.experimentSnapshotVersion!==1)return false;
+  if(item.parameterUnitReview!==undefined &&
+     (item.experimentSnapshotVersion!==1 || !isValidParameterUnitReviewSnapshot(item.experimentId,item.parameterUnitReview)))return false;
   if(item.experimentSnapshotVersion===1 && (!item.experimentId || item.snapshotAt===undefined))return false;
   if(item.snapshotAt!==undefined && item.experimentSnapshotVersion!==1)return false;
   if(item.snapshotAt!==undefined && (typeof item.snapshotAt!=='string'||
@@ -830,15 +842,29 @@ function initialExperimentId(){
 
 function buildParams(){
   var box=E('pb');if(!box)return;box.innerHTML='';
+  var unitReviewApi=window.PHYS_DOMAIN;
+  var unresolved=unitReviewApi&&typeof unitReviewApi.listParameterUnitReview==='function'
+    ?unitReviewApi.listParameterUnitReview(cur.id):[];
+  if(unresolved.length){
+    box.innerHTML='<div class="parameter-unit-review-note" role="note"><strong>参数单位待核验</strong><span>'
+      +esc(unresolved.map(function(item){return item.label;}).join('、'))
+      +'：目录未提供单位，不按无量纲或其他单位推断。</span></div>';
+  }
   for(var i=0;i<cur.params.length;i++){
     var pr=cur.params[i];var w=document.createElement('div');w.className='pm';
-    var vt=pr.fmt?pr.fmt(P[pr.key]):(P[pr.key]+' '+(pr.unit||''));
-    w.innerHTML='<div class="r"><span>'+esc(pr.label)+'</span><span class="v" id="v_'+esc(pr.key)+'">'+esc(vt)+'</span></div><input type="range" min="'+pr.min+'" max="'+pr.max+'" step="'+pr.step+'" value="'+P[pr.key]+'">';
+    var review=unitReviewApi&&typeof unitReviewApi.getParameterUnitReview==='function'
+      ?unitReviewApi.getParameterUnitReview(cur.id,pr.key):null;
+    var displayUnit=pr.unit||(review?'单位待核验':'');
+    var inputId='physchem-param-'+pr.key;
+    var ariaLabel=pr.label+(review?'，单位未提供，待核验':(pr.unit?'，单位 '+pr.unit:''));
+    var badge=review?'<small class="param-unit-review-badge" title="'+esc(review.reason)+'">单位待核验</small>':'';
+    var vt=pr.fmt?pr.fmt(P[pr.key]):(P[pr.key]+(displayUnit?' '+displayUnit:''));
+    w.innerHTML='<div class="r"><label class="param-label" for="'+esc(inputId)+'"><span>'+esc(pr.label)+'</span>'+badge+'</label><span class="v" id="v_'+esc(pr.key)+'">'+esc(vt)+'</span></div><input id="'+esc(inputId)+'" type="range" min="'+pr.min+'" max="'+pr.max+'" step="'+pr.step+'" value="'+P[pr.key]+'" aria-label="'+esc(ariaLabel)+'">';
     box.appendChild(w);
     var inp=w.querySelector('input');
-    (function(p2,el2){el2.oninput=function(ev){P[p2.key]=parseFloat(ev.target.value);
-      var vv=E('v_'+p2.key);if(vv)vv.textContent=p2.fmt?p2.fmt(P[p2.key]):(P[p2.key]+' '+(p2.unit||''));
-      onPC();};})(pr,inp);
+    (function(p2,el2,unitText){el2.oninput=function(ev){P[p2.key]=parseFloat(ev.target.value);
+      var vv=E('v_'+p2.key);if(vv)vv.textContent=p2.fmt?p2.fmt(P[p2.key]):(P[p2.key]+(unitText?' '+unitText:''));
+      onPC();};})(pr,inp,displayUnit);
   }
 }
 
@@ -1144,7 +1170,8 @@ function bindUI(){
       note:snapshot.note,
       readouts:snapshot.readouts,
       formulaSnapshot:snapshot.formulaSnapshot,
-      tutorSnapshot:snapshot.tutorSnapshot
+      tutorSnapshot:snapshot.tutorSnapshot,
+      parameterUnitReview:snapshot.parameterUnitReview
     };
     var nextSaves=[record].concat(saves);
     if(persistExperimentSaves(nextSaves))toast('实验档案已保存：参数、计算读数、公式、助教说明与观察备注 ✓');
@@ -1287,7 +1314,7 @@ function buildExperimentRecordSnapshot(){
   try{tutorSnapshot=cur&&cur.tutor?String(cur.tutor(P,ST)).slice(0,2400):'';}
   catch(error){tutorSnapshot='当前助教说明未能生成：'+String(error&&error.message||error).slice(0,300);}
   var noteField=E('experimentNote');
-  return {
+  var snapshot={
     experimentSnapshotVersion:1,
     snapshotAt:new Date().toISOString(),
     note:noteField?String(noteField.value||'').trim():'',
@@ -1295,6 +1322,10 @@ function buildExperimentRecordSnapshot(){
     formulaSnapshot:formulaSnapshot,
     tutorSnapshot:tutorSnapshot
   };
+  var unitReview=window.PHYS_DOMAIN&&typeof window.PHYS_DOMAIN.createParameterUnitReviewSnapshot==='function'
+    ?window.PHYS_DOMAIN.createParameterUnitReviewSnapshot(cur&&cur.id):null;
+  if(unitReview)snapshot.parameterUnitReview=unitReview;
+  return snapshot;
 }
 
 function archiveSnapshotIdentity(snapshot){
@@ -1431,13 +1462,31 @@ function renderD(){
     var d=document.createElement('div');d.className='rc';
     var parts=[];for(var k in s.params)if(s.params.hasOwnProperty(k))parts.push(esc(k)+'='+esc(typeof s.params[k]==='number'?+s.params[k].toFixed(3):s.params[k]));
     var meta=(s.experimentId?'实验ID '+esc(s.experimentId):'旧版存档 · 未记录实验ID')+' · '+(s.modelVersion?esc(s.modelVersion):'旧版模型');
+    var unitReviewMeta='';
+    if(s.parameterUnitReview){
+      var savedReview=window.PHYS_DOMAIN&&typeof window.PHYS_DOMAIN.listParameterUnitReview==='function'
+        ?window.PHYS_DOMAIN.listParameterUnitReview(s.experimentId):[];
+      var savedLabels=s.parameterUnitReview.unresolvedKeys.map(function(key){
+        var entry=savedReview.find(function(item){return item.key===key;});
+        return entry?entry.label:key;
+      });
+      unitReviewMeta='<div class="w9-archive-unit-review" role="note"><strong>单位状态快照（保存时）</strong><span>'
+        +esc(savedLabels.join('、'))+'：单位未提供 / 待核验；未按无量纲推断。</span></div>';
+    }else if(s.experimentId&&window.PHYS_DOMAIN&&typeof window.PHYS_DOMAIN.listParameterUnitReview==='function'){
+      var currentReview=window.PHYS_DOMAIN.listParameterUnitReview(s.experimentId);
+      if(currentReview.length){
+        unitReviewMeta='<div class="w9-archive-unit-review is-legacy" role="note"><strong>旧档案未记录单位状态快照</strong><span>当前目录仍将 '
+          +esc(currentReview.map(function(item){return item.label;}).join('、'))
+          +' 标记为单位待核验；这不是对历史保存状态的追溯。</span></div>';
+      }
+    }
     var outputs=Array.isArray(s.readouts)&&s.readouts.length
       ?'<div class="w9-archive-results">'+s.readouts.map(function(row){return '<div><span>'+esc(row.label)+'</span><b>'+esc(row.value)+'</b></div>';}).join('')+'</div>':'';
     var note=s.note?'<div class="w9-archive-note"><strong>观察备注</strong><p>'+esc(s.note)+'</p></div>':'';
     var formulas=Array.isArray(s.formulaSnapshot)&&s.formulaSnapshot.length
       ?'<details class="w9-archive-formulas"><summary>公式快照 · '+s.formulaSnapshot.length+' 条</summary>'+s.formulaSnapshot.map(function(formula){return '<div>'+esc(formula)+'</div>';}).join('')+'</details>':'';
     var snapshotMeta=s.snapshotAt?' · 结果快照 '+esc(new Date(s.snapshotAt).toLocaleString()):'';
-    d.innerHTML='<div class="rh"><span class="rn">'+(i+1)+'. '+esc(s.name)+'</span><span class="rt">'+esc(s.time)+'</span></div><div class="rp">'+meta+snapshotMeta+'<br>'+parts.join('  ')+outputs+note+formulas+
+    d.innerHTML='<div class="rh"><span class="rn">'+(i+1)+'. '+esc(s.name)+'</span><span class="rt">'+esc(s.time)+'</span></div><div class="rp">'+meta+snapshotMeta+'<br>'+parts.join('  ')+unitReviewMeta+outputs+note+formulas+
       (s.tutorSnapshot?'<details class="w9-archive-tutor"><summary>当时的公式助教说明</summary><p>'+esc(s.tutorSnapshot)+'</p></details>':'')+
       '<div class="archive-action-row"><button type="button" class="w9-archive-load" data-load-save="'+i+'">载入本组参数与备注</button><button type="button" class="w9-archive-compare-pick" data-compare-save="'+esc(archiveSnapshotIdentity(s))+'" aria-pressed="false">加入对照</button><button type="button" class="w9-archive-delete" data-delete-save="'+i+'" aria-label="删除第 '+(i+1)+' 份实验档案">删除档案</button></div></div>';
     b.appendChild(d);}

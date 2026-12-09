@@ -65,6 +65,7 @@ const VALIDATE_SCRIPTS = [
   'validate-flagship-reference-vectors.mjs',
   'validate-nernst.cjs',
   'validate-nist-reference.cjs',
+  'validate-parameter-unit-review.cjs',
   'validate-primary-demos.cjs',
   'validate-readability.cjs',
   'validate-storage-recovery.cjs'

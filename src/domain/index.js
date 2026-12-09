@@ -1,3 +1,4 @@
+import { validateParameterUnitReviewSnapshot } from "./parameter-unit-review.js";
 export const GAS_CONSTANT = 8.31446261815324;
 export const AVOGADRO_CONSTANT = 6.02214076e23;
 export const BOLTZMANN_CONSTANT = GAS_CONSTANT / AVOGADRO_CONSTANT;
@@ -562,7 +563,7 @@ export function validateExperimentArchiveRegistry() {
 const EXPERIMENT_ARCHIVE_ROW_FIELDS = Object.freeze([
   "name", "time", "params", "note", "readouts", "formulaSnapshot",
   "tutorSnapshot", "experimentId", "modelVersion",
-  "experimentSnapshotVersion", "snapshotAt"
+  "experimentSnapshotVersion", "snapshotAt", "parameterUnitReview"
 ]);
 
 // Archive arrays must be dense plain JSON arrays. Array.prototype.every()
@@ -600,6 +601,9 @@ export function isValidExperimentArchiveRow(row) {
   if (row.modelVersion !== undefined &&
       (typeof row.modelVersion !== "string" || !row.modelVersion.trim() || row.modelVersion.length > 80)) return false;
   if (row.experimentSnapshotVersion !== undefined && row.experimentSnapshotVersion !== 1) return false;
+  if (row.parameterUnitReview !== undefined &&
+      (row.experimentSnapshotVersion !== 1 ||
+       !validateParameterUnitReviewSnapshot(row.experimentId, row.parameterUnitReview))) return false;
   if (row.experimentSnapshotVersion === 1 && (!row.experimentId || row.snapshotAt === undefined)) return false;
   if (row.snapshotAt !== undefined && row.experimentSnapshotVersion !== 1) return false;
   if (row.snapshotAt !== undefined && (typeof row.snapshotAt !== "string" ||
@@ -896,3 +900,10 @@ export function parseUnifiedBackupEnvelope(payload) {
 }
 
 export { propagateStandardUncertainty } from "./uncertainty.js";
+
+export {
+  getParameterUnitReview,
+  listParameterUnitReview,
+  createParameterUnitReviewSnapshot,
+  validateParameterUnitReviewSnapshot
+} from "./parameter-unit-review.js";

@@ -1,0 +1,11 @@
+/* Evidence-backed parameter unit review states: unresolved is never implicit dimensionless. */
+body[data-workspace="physchem"] .parameter-unit-review-note{display:grid;gap:4px;margin:0 0 12px;padding:9px 11px;border:1px solid rgba(202,138,4,.34);border-radius:9px;background:rgba(202,138,4,.08);color:#e9ca88;font-size:10px;line-height:1.55}
+body[data-workspace="physchem"] .parameter-unit-review-note strong{color:#f1d49a;font-size:10.5px;font-weight:800}
+body[data-workspace="physchem"] .pm .param-label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;color:#b9c8dd;font-size:11px}
+body[data-workspace="physchem"] .param-unit-review-badge{display:inline-flex;align-items:center;padding:2px 6px;border:1px solid rgba(202,138,4,.42);border-radius:999px;background:rgba(202,138,4,.11);color:#f0cd83;font-size:9px;font-style:normal;font-weight:750;white-space:nowrap}
+body[data-workspace="physchem"] .w9-archive-unit-review{display:grid;gap:3px;margin:8px 0;padding:8px 10px;border:1px solid rgba(202,138,4,.36);border-radius:8px;background:rgba(202,138,4,.08);color:#8b6730;font-size:10px;line-height:1.55}
+body[data-workspace="physchem"] .w9-archive-unit-review strong{color:#7d5517;font-weight:800}
+body[data-workspace="physchem"] .w9-archive-unit-review.is-legacy{border-color:#d8e0e8;background:#f4f7fa;color:#617588}
+body[data-workspace="physchem"] .w9-archive-unit-review.is-legacy strong{color:#526b7d}
+body[data-workspace="physchem"] .pm .param-label:focus-visible{outline:2px solid rgba(34,211,238,.45);outline-offset:3px;border-radius:4px}
+@media(max-width:560px){body[data-workspace="physchem"] .parameter-unit-review-note{font-size:10.5px}body[data-workspace="physchem"] .pm .param-label{line-height:1.5}}

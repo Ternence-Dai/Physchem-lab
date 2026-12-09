@@ -46,6 +46,13 @@ const snapshotRow = {
   formulaSnapshot: ['λmax · T = 2.898×10⁻³ m·K']
 };
 
+const unitReviewSnapshotRow = {
+  name: '比表面积与催化快照', experimentId: 'k13', modelVersion: 'physchem-engine-v2',
+  time: '2026-12-09 10:00:00', params: { d: 10, A: 3, k: 0.1 },
+  experimentSnapshotVersion: 1, snapshotAt: '2026-12-09T10:00:00.000Z',
+  parameterUnitReview: { schemaVersion: 1, unresolvedKeys: ['k'] }
+};
+
 function deepFreeze(value) {
   if (value && typeof value === 'object') {
     for (const entry of Object.values(value)) deepFreeze(entry);
@@ -70,6 +77,7 @@ test('registry: the legacy probe accepts pre-metadata shapes and nothing else', 
   assert.equal(isLegacyExperimentArchiveRow(metadataRow), true,
     'metadata rows without a snapshot version are still generation 0');
   assert.equal(isLegacyExperimentArchiveRow(snapshotRow), false);
+  assert.equal(isLegacyExperimentArchiveRow(unitReviewSnapshotRow), false);
   assert.equal(isLegacyExperimentArchiveRow({ name: '缺参数' }), false,
     'a shape mismatch is invalid, not legacy');
   assert.equal(isLegacyExperimentArchiveRow(null), false);
@@ -121,10 +129,10 @@ test('idempotence: inspecting inspected rows is a no-op and input is never mutat
 });
 
 test('round trip: exported rows re-import through the pipeline unchanged', () => {
-  const exported = JSON.stringify([legacyRow, snapshotRow]);
+  const exported = JSON.stringify([legacyRow, snapshotRow, unitReviewSnapshotRow]);
   const result = inspectExperimentArchive(JSON.parse(exported), { storageKey: SAVE_KEY });
   assert.equal(result.ok, true);
-  assert.deepEqual(result.rows, [legacyRow, snapshotRow]);
+  assert.deepEqual(result.rows, [legacyRow, snapshotRow, unitReviewSnapshotRow]);
 });
 
 /* ---------------- negative trio ---------------- */
@@ -215,7 +223,11 @@ function traceOf(api) {
 test('cross-check: UI startup validator and domain registry agree on every fixture', () => {
   const { api } = loadArchiveStore('[]');
   const fixtures = [
-    legacyRow, metadataRow, snapshotRow,
+    legacyRow, metadataRow, snapshotRow, unitReviewSnapshotRow,
+    { ...unitReviewSnapshotRow, parameterUnitReview: { schemaVersion: 1, unresolvedKeys: ['A'] } },
+    { ...unitReviewSnapshotRow, parameterUnitReview: { schemaVersion: 1, unresolvedKeys: ['k', 'k'] } },
+    { ...unitReviewSnapshotRow, parameterUnitReview: { schemaVersion: 2, unresolvedKeys: ['k'] } },
+    { ...unitReviewSnapshotRow, parameterUnitReview: { schemaVersion: 1, unresolvedKeys: ['k'], unit: '1' } },
     { ...snapshotRow, experimentSnapshotVersion: 2 },
     { ...snapshotRow, snapshotAt: '2026-02-30T10:00:00.000Z' },
     { ...snapshotRow, note: 'x'.repeat(1201) },
