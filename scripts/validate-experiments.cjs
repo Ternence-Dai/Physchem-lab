@@ -2,6 +2,11 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+// The Nernst curve/readout/tutor functions call the shared domain solver
+// through window.PHYS_DOMAIN, as they do in the browser. Provide the real
+// solver module in the sandbox (require() of an ES module needs Node 22.12+;
+// CI pins Node 22 and this VM runs Node 24).
+const domain = require('../src/domain/index.js');
 const pageHtml = fs.readFileSync('index.html', 'utf8');
 const app = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
 const html = pageHtml + '\n' + fs.readFileSync('assets/js/experiment-catalogue.js', 'utf8') + '\n' + app;
@@ -70,7 +75,7 @@ function loadArray(name) {
   const end = html.indexOf('\n];', start);
   if (end < 0) throw new Error(name + ' model array end not found');
   const source = html.slice(start + ('var ' + name + '=').length, end + 2);
-  return vm.runInNewContext('(' + source + ')', {P,F,Math,Number,isFinite});
+  return vm.runInNewContext('(' + source + ')', {P,F,Math,Number,isFinite,window:{PHYS_DOMAIN:domain}});
 }
 
 const sidebarFunction = app.indexOf('function setExperimentSidebarOpen(open)');
