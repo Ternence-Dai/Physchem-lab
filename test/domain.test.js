@@ -5,8 +5,42 @@ import { compareExperimentArchiveSnapshots } from "../src/domain/experiment-arch
 import assert from "node:assert/strict";
 import {
   dilutionConcentration, idealGasPressure, idealGasParticleProperties, strongAcidStrongBasePH, arrheniusRateConstant,
+  FARADAY_CONSTANT, nernstCellPotential, nernstPotentialFromLog10Quotient,
   projectileMotion, pendulumPeriod, pendulumStep, ohmsLaw, inclinedPlaneAcceleration, inclinedPlaneForces, springOscillator
 } from "../src/domain/index.js";
+
+test("Nernst equation uses temperature, electron count and log10 reaction quotient", () => {
+  assert.equal(nernstPotentialFromLog10Quotient({
+    standardPotentialV: 1.1, electronCount: 2, log10ReactionQuotient: 0
+  }), 1.1);
+  const slope298 = 8.31446261815324 * Math.LN10 * 298.15 / (2 * FARADAY_CONSTANT);
+  const atSix = nernstPotentialFromLog10Quotient({
+    standardPotentialV: 1.1, electronCount: 2, log10ReactionQuotient: 6
+  });
+  assert.ok(Math.abs(atSix - (1.1 - slope298 * 6)) < 1e-12);
+  const at310 = nernstPotentialFromLog10Quotient({
+    standardPotentialV: 1.1, electronCount: 2, log10ReactionQuotient: 6, temperatureK: 310.15
+  });
+  assert.ok(at310 < atSix, "higher temperature increases the Nernst slope magnitude for positive lg Q");
+  assert.equal(nernstCellPotential({
+    standardPotentialV: 1.1, electronCount: 2, reactionQuotient: 1e6
+  }), atSix);
+  assert.throws(() => nernstCellPotential({
+    standardPotentialV: 1.1, electronCount: 2, reactionQuotient: 0
+  }), RangeError);
+  assert.throws(() => nernstCellPotential({
+    standardPotentialV: 1.1, electronCount: 0, reactionQuotient: 1
+  }), RangeError);
+  assert.throws(() => nernstPotentialFromLog10Quotient({
+    standardPotentialV: 1.1, electronCount: 1.5, log10ReactionQuotient: 1
+  }), RangeError);
+  assert.throws(() => nernstPotentialFromLog10Quotient({
+    standardPotentialV: 1.1, electronCount: 1, log10ReactionQuotient: 1, temperatureK: 0
+  }), RangeError);
+  assert.throws(() => nernstPotentialFromLog10Quotient({
+    standardPotentialV: Infinity, electronCount: 1, log10ReactionQuotient: 1
+  }), TypeError);
+});
 
 test("dilution concentration follows conservation of solute across volume expansion",()=>{
  assert.equal(dilutionConcentration({initialConcentrationMolPerL:2,initialVolumeMl:25,finalVolumeMl:100}),0.5);

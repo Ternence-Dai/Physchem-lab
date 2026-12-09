@@ -1,6 +1,7 @@
 export const GAS_CONSTANT = 8.31446261815324;
 export const AVOGADRO_CONSTANT = 6.02214076e23;
 export const BOLTZMANN_CONSTANT = GAS_CONSTANT / AVOGADRO_CONSTANT;
+export const FARADAY_CONSTANT = 96485.33212;
 
 
 function finiteResult(value, label) {
@@ -130,6 +131,32 @@ export function strongAcidStrongBasePH({acidConcentrationMolPerL,acidVolumeMl,ba
     : kw/(discriminant/2-netAcidConcentration/2);
   const pH=-Math.log10(hydrogenConcentration);
   return finiteResult(pH,"strong acid/strong base pH");
+}
+
+export function nernstPotentialFromLog10Quotient({
+  standardPotentialV, electronCount, log10ReactionQuotient, temperatureK = 298.15
+}) {
+  for (const [name, value] of Object.entries({ standardPotentialV, electronCount, log10ReactionQuotient, temperatureK })) {
+    if (!Number.isFinite(value)) throw new TypeError(`${name} must be finite`);
+  }
+  if (!Number.isInteger(electronCount) || electronCount <= 0 || temperatureK <= 0) {
+    throw new RangeError("electron count must be a positive integer and temperature must be positive");
+  }
+  const slopeVPerDecade = GAS_CONSTANT * Math.LN10 * temperatureK / (electronCount * FARADAY_CONSTANT);
+  return finiteResult(standardPotentialV - slopeVPerDecade * log10ReactionQuotient, "Nernst potential");
+}
+
+export function nernstCellPotential({
+  standardPotentialV, electronCount, reactionQuotient, temperatureK = 298.15
+}) {
+  if (!Number.isFinite(reactionQuotient)) throw new TypeError("reactionQuotient must be finite");
+  if (reactionQuotient <= 0) throw new RangeError("reaction quotient must be positive");
+  return nernstPotentialFromLog10Quotient({
+    standardPotentialV,
+    electronCount,
+    log10ReactionQuotient: Math.log10(reactionQuotient),
+    temperatureK
+  });
 }
 
 export function arrheniusRateConstant({ preExponentialFactor, activationEnergyJPerMol, temperatureK }) {
