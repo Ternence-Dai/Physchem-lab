@@ -22,7 +22,9 @@ The manifest records all 108 experiment IDs, names, categories, tags, source-gro
 - **Structured model assumptions:** 23 documented and 85 still pending structured documentation.
 - **Closed-form analytical reference vectors:** 8 records (p1–p8) have verified equation-regression vectors; 100 records have no such vector yet.
 - **Traceable measured datasets:** 0 of 108 records currently have a verified measured dataset. Analytical reference vectors are not measurements, calibration, uncertainty quantification, or real-world predictive validation.
-- **Parameter labels requiring unit-semantic review:** 2 unresolved inputs (k13.k and k27.A). Blank units are not silently inferred to mean dimensionless.
+- **Parameter labels requiring unit-semantic review:** 2 unresolved inputs (k13.k and k27.A).
+
+The interactive parameter panel labels these fields as “单位未提供 · 待核验” and does not treat an empty unit as dimensionless. New archives store a strict `parameterUnitReview` snapshot for the affected experiment; JSON and encrypted exports preserve it. Older archives remain readable and are explicitly described as lacking this historical status snapshot. No physical unit has been inferred or assigned. Blank units are not silently inferred to mean dimensionless.
 
 The register also lists candidate reference works by broad subject. Candidate references are research starting points only. Each formula still requires exact item-level mapping and review before its status may be changed to verified.
 
