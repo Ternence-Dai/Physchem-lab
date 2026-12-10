@@ -49,6 +49,21 @@ test("uses scaled hypot for large uncertainty budgets without squaring overflow"
   assert.ok(Math.abs(result.standardUncertainty / (Math.SQRT2 * 1e308) - 1) < 1e-14);
 });
 
+
+test("rejects relative uncertainty ratios and percentages outside the finite numeric range", () => {
+  assert.throws(() => propagateStandardUncertainty({
+    value: Number.MIN_VALUE,
+    components: [{ name: "resolution", sensitivity: 1, standardUncertainty: 1 }]
+  }), /relative standard uncertainty exceeds the finite numeric range/);
+
+  // The ratio itself is finite (~1e308), but expressing it as a percentage
+  // would overflow binary64. Do not serialize Infinity as an ambiguous JSON null.
+  assert.throws(() => propagateStandardUncertainty({
+    value: 1e-308,
+    components: [{ name: "resolution", sensitivity: 1, standardUncertainty: 1 }]
+  }), /relative standard uncertainty percentage exceeds the finite numeric range/);
+});
+
 test("returns null relative uncertainty for a zero-valued output", () => {
   const result = propagateStandardUncertainty({
     value: 0,

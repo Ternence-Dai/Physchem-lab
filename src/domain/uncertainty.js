@@ -105,14 +105,27 @@ export function propagateStandardUncertainty(input) {
       : (component.signedOutputContribution / standardUncertainty) ** 2
   }));
 
+  let relativeStandardUncertainty = null;
+  let relativeStandardUncertaintyPercent = null;
+  if (value !== 0) {
+    relativeStandardUncertainty = standardUncertainty / Math.abs(value);
+    if (!Number.isFinite(relativeStandardUncertainty)) {
+      throw new RangeError("relative standard uncertainty exceeds the finite numeric range");
+    }
+    relativeStandardUncertaintyPercent = relativeStandardUncertainty * 100;
+    if (!Number.isFinite(relativeStandardUncertaintyPercent)) {
+      throw new RangeError("relative standard uncertainty percentage exceeds the finite numeric range");
+    }
+  }
+
   return Object.freeze({
     method: "first-order sensitivity-coefficient propagation; independent inputs",
     value,
     standardUncertainty,
     expandedUncertainty,
     coverageFactor,
-    relativeStandardUncertainty: value === 0 ? null : standardUncertainty / Math.abs(value),
-    relativeStandardUncertaintyPercent: value === 0 ? null : standardUncertainty / Math.abs(value) * 100,
+    relativeStandardUncertainty,
+    relativeStandardUncertaintyPercent,
     components: Object.freeze(budget)
   });
 }
