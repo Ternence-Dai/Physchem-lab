@@ -179,6 +179,7 @@ function P(k,l,mn,mx,s,v,u){return{key:k,label:l,min:mn,max:mx,step:s,value:v,un
 var cv,ctx,sw,resizeObserver=null;
 var W=800,H=500;
 var cur=null,P={},ST={};
+var overviewMode=false;
 var paused=false;
 /* 测量挑战（当前仅 o4 黑体辐射声明 challenge）：会话状态只存在于这个
  * 内存变量里，切换实验即重置，不写 localStorage、不进实验存档。 */
@@ -804,11 +805,50 @@ function setExperimentSidebarOpen(open){
   if(backdrop)backdrop.classList.toggle('show',!!open);
   if(button)button.setAttribute('aria-expanded',open?'true':'false');
 }
+/* 实验室总览 / 单实验视图的作用域开关（2026-12-11 修正）。
+ * 根因：四通道面板与黑体曲面是 <main> 滚动列里的静态区块，与全部 108 个
+ * 实验共用同一视图；selectExp 只换实验内容，从不隐藏它们，所以每个实验
+ * 视图都显示它们；且此前根本不存在“总览”视图（启动即默认进 p1）。
+ * 规则：总览（overviewMode 为真、无当前实验）显示两者；单实验视图一律
+ * 隐藏四通道面板；黑体曲面例外——它是 o4 自身的数据，在 o4 自己的实验
+ * 视图里也显示。总览里同时隐藏实验专属区块（动态图示、参数/公式面板、
+ * 观察记录），否则总览仍会残留上一个实验的 stale 内容。
+ * 全部用 style.display 而不用 hidden 属性：.bt2 在
+ * instrument-workbench-v3.css 里被 display:grid!important 钉死，UA 的
+ * [hidden] 规则压不住它。 */
+function syncHomeSections(){
+  var mc=E('multichannel');if(mc)mc.style.display=overviewMode?'':'none';
+  var bb=E('blackbody3d');if(bb)bb.style.display=(overviewMode||(cur&&cur.id==='o4'))?'':'none';
+  var sim=E('sw');if(sim)sim.style.display=overviewMode?'none':'';
+  var panels=E('experimentPanels');if(panels)panels.style.display=overviewMode?'none':'';
+  var notebook=E('labNotebook');if(notebook)notebook.style.display=overviewMode?'none':'';
+  if(overviewMode||(cur&&cur.id==='o4')){
+    // 从 display:none 恢复后，ECharts 需一次尺寸重算、黑体曲面需重绘；
+    // 隐藏期间的窗口 resize 已被面板模块跳过，这里只补恢复后的这一次。
+    setTimeout(function(){try{if(typeof Event==='function')window.dispatchEvent(new Event('resize'));}catch(e){}},30);
+  }
+}
+function showOverview(){
+  setExperimentSidebarOpen(false);
+  overviewMode=true;cur=null;P={};ST={};
+  window.__physchemDrawError=null;window.__physchemStepError=null;
+  challengeSession=null;pvSession=null;
+  var noteField=E('experimentNote');if(noteField)noteField.value='';
+  updateExperimentNoteCount();
+  var banner=E('demoBanner');if(banner)banner.hidden=true;
+  paused=false;
+  E('et').textContent='实验室总览';E('eb2').textContent='四通道曲线对照与黑体辐射曲面 · 从左侧目录选一个实验进入单实验视图';
+  hideCurveChart();
+  renderList();syncSimulationStatus();syncHomeSections();
+}
+window.__physchemShowOverview=showOverview;
+window.__physchemSyncHomeSections=syncHomeSections;
 function selectExp(id){
   var f=null;
   for(var i=0;i<EXP.length;i++)if(EXP[i].id===id){f=EXP[i];break;}
   if(!f){SE('未找到实验: '+id);return;}
   setExperimentSidebarOpen(false);
+  overviewMode=false;
   cur=f;window.__physchemDrawError=null;window.__physchemStepError=null;P={};
   challengeSession=null;
   pvSession=null;
@@ -819,7 +859,7 @@ function selectExp(id){
   paused=false;
   E('et').textContent=cur.name;E('eb2').textContent=cur.brief;
   updateDemoBanner();
-  buildParams();buildPanel();renderList();refreshTutor(true);syncSimulationStatus();
+  buildParams();buildPanel();renderList();refreshTutor(true);syncSimulationStatus();syncHomeSections();
   if(reducedMotion&&started)renderCurrentFrame();
   setTimeout(resize,30);setTimeout(resize,200);
 }
@@ -833,11 +873,11 @@ function updateDemoBanner(){
   if(has){var link=E('demoBannerLink');if(link)link.href='./primary-zone.html#demo-'+cur.id;}
 }
 
-/* 支持从演示专区深链打开原实验：index.html#exp=<id>，无效 id 回退到 p1。 */
+/* 支持从演示专区深链打开原实验：index.html#exp=<id>，无深链时进实验室总览。 */
 function initialExperimentId(){
   var m=/[#&]exp=([A-Za-z0-9]+)/.exec(location.hash||'');
   if(m){for(var i=0;i<EXP.length;i++)if(EXP[i].id===m[1])return m[1];}
-  return 'p1';
+  return null;
 }
 
 function buildParams(){
@@ -1099,7 +1139,7 @@ function boot(){
   if(cv&&!ctx){try{ctx=cv.getContext('2d');}catch(e){ctx=null;}}
   if(!cv||!sw||!ctx){requestAnimationFrame(boot);return;}
   if(!resize()){requestAnimationFrame(boot);return;}
-  try{renderList();updateSI();renderD();selectExp(initialExperimentId());}catch(e){SE('初始化失败: '+e.message);console.error(e);return;}
+  try{renderList();updateSI();renderD();var initialId=initialExperimentId();if(initialId)selectExp(initialId);else showOverview();}catch(e){SE('初始化失败: '+e.message);console.error(e);return;}
   setTimeout(resize,50);setTimeout(resize,250);setTimeout(resize,600);setTimeout(resize,1200);
   started=true;syncSimulationStatus();
   if(reducedMotion)renderCurrentFrame();else scheduleAnimationFrame();
@@ -1118,6 +1158,8 @@ function bindUI(){
     var sidebar=E('experimentSidebar');
     setExperimentSidebarOpen(!(sidebar&&sidebar.classList.contains('open')));
   };
+  var homeButton=E('homeButton');
+  if(homeButton)homeButton.onclick=function(){showOverview();};
   var sidebarBackdrop=E('sidebarBackdrop');
   if(sidebarBackdrop)sidebarBackdrop.onclick=function(){setExperimentSidebarOpen(false);};
   var archiveComparePanel=E('archiveComparisonPanel');
@@ -1271,6 +1313,7 @@ function restoreSavedExperiment(index){
   catch(error){toast('实验模型无法使用这组参数：'+error.message);return false;}
 
   setExperimentSidebarOpen(false);
+  overviewMode=false;
   cur=target;
   P=nextParams;
   ST=nextState||{};
@@ -1288,6 +1331,7 @@ function restoreSavedExperiment(index){
   updateExperimentNoteCount();
   setTimeout(resize,30);
   setTimeout(resize,200);
+  syncHomeSections();
   toast('已载入实验参数与观察备注；原始档案仍保留在列表中');
   return true;
 }

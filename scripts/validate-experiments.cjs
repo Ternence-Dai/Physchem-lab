@@ -349,6 +349,7 @@ const restoreContext=vm.createContext({
     return null;
   },
   buildParams(){},buildPanel(){},renderList(){},refreshTutor(){},
+  syncHomeSections(){},
   setTimeout(){},resize(){}
 });
 vm.runInContext(restoreSource+'\nthis.restore=restoreSavedExperiment;',restoreContext);
