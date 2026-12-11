@@ -76,5 +76,11 @@ For mutually independent inputs, the combined standard uncertainty is the square
 u_c(y) = sqrt(sum_i(((partial y / partial x_i) * u(x_i))^2))
 
 The result reports each signed output contribution, its fraction of the output variance, expanded uncertainty U = k * u_c, and relative standard uncertainty. The default coverage factor is k = 2; it is a reporting multiplier, not a guarantee of a particular confidence level.
+For correlated inputs, callers may supply a dimensionless `correlationMatrix`, with row and column order matching `components`. Its diagonal must equal 1; coefficients must be finite and lie in [-1, 1]; the matrix must be symmetric and positive semidefinite. The propagated variance is:
 
-This implementation is a first-order Taylor approximation and assumes independent input quantities. It does not yet accept covariance/correlation matrices, infer derivatives, convert units, or replace Monte Carlo propagation for strongly nonlinear models or large input uncertainties. A zero-valued output has no finite relative uncertainty, so the relative fields are null; its absolute uncertainty remains available. Non-zero outputs whose relative ratio or percentage cannot be represented as a finite JavaScript number are rejected with a range error rather than allowing `Infinity` to become an ambiguous JSON `null`.
+u_c²(y) = Σ_i Σ_j c_i c_j ρ_ij, where c_i = (∂y / ∂x_i) u(x_i)
+
+The implementation factors the correlation matrix and evaluates the norm of the transformed sensitivity vector, avoiding a naive square-and-sum overflow. The matrix is retained in the result envelope. Component variance fractions are signed when correlations are present because covariance terms can reduce an individual input's net contribution; the fractions sum to the total variance fraction. Correlations are never inferred from data or parameter names.
+
+
+This implementation is a first-order Taylor approximation. It accepts independent inputs or an explicit correlation matrix; it does not accept a dimensional covariance matrix, infer derivatives, convert units, or replace Monte Carlo propagation for strongly nonlinear models or large input uncertainties. A zero-valued output has no finite relative uncertainty, so the relative fields are null; its absolute uncertainty remains available. Non-zero outputs whose relative ratio or percentage cannot be represented as a finite JavaScript number are rejected with a range error rather than allowing `Infinity` to become an ambiguous JSON `null`.
