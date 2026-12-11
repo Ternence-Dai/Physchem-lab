@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="./assets/css/readability-accessibility-v10.css?v=20261021-ui-v2">
 
 <link rel="stylesheet" href="./assets/css/primary-zone.css?v=20261124-primary-zone-v1">
+<link rel="stylesheet" href="./assets/css/multichannel-panel.css?v=20261211-multichannel-v1">
 <link rel="stylesheet" href="./assets/css/physchem-authoritative-control-room.css?v=20261024-instrument-room-v1">
 </head>
 <body data-workspace="physchem" data-ui="scientific-instrument-room"><a class="skip-link" href="#main-content">跳过导航，进入主要内容</a>
@@ -48,6 +49,36 @@
   
   
   <section class="sw" id="sw" aria-label="物理化学实时动态图示"><div class="simulation-status" aria-live="polite"><span class="simulation-status__pulse"></span><span>实时动态图示</span><b id="simulationStatus">正在启动</b><small>MODEL SIMULATION · NOT MEASURED DATA</small></div><canvas id="cv" aria-label="当前实验的实时模拟动画或参数曲线"></canvas><div id="curveChart" class="curve-chart" role="img" aria-label="当前实验的参数曲线" style="display:none"></div></section>
+  <section class="mc-panel" id="multichannel" aria-label="四通道曲线对照">
+    <div class="mc-panel__head">
+      <div>
+        <span class="eyebrow">MULTI-CHANNEL · FOUR CURVES</span>
+        <h3>四通道曲线对照</h3>
+        <p>四组真实实验曲线并排对照：每通道 301 个采样点，与单曲线视图同源；通道标题为实验本名。</p>
+      </div>
+      <span class="mc-panel__tag">模型模拟 · 非实测数据</span>
+    </div>
+    <div class="mc-grid">
+      <article class="mc-channel" id="mc-ch1"><header class="mc-channel__head"><h4 data-mc-name>通道 1</h4><p data-mc-meta></p></header><div class="mc-channel__chart" data-mc-chart role="img" aria-label="通道 1 曲线"></div></article>
+      <article class="mc-channel" id="mc-ch2"><header class="mc-channel__head"><h4 data-mc-name>通道 2</h4><p data-mc-meta></p></header><div class="mc-channel__chart" data-mc-chart role="img" aria-label="通道 2 曲线"></div></article>
+      <article class="mc-channel" id="mc-ch3"><header class="mc-channel__head"><h4 data-mc-name>通道 3</h4><p data-mc-meta></p></header><div class="mc-channel__chart" data-mc-chart role="img" aria-label="通道 3 曲线"></div></article>
+      <article class="mc-channel" id="mc-ch4"><header class="mc-channel__head"><h4 data-mc-name>通道 4</h4><p data-mc-meta></p></header><div class="mc-channel__chart" data-mc-chart role="img" aria-label="通道 4 曲线"></div></article>
+    </div>
+  </section>
+  <section class="bb3d-panel" id="blackbody3d" aria-label="黑体辐射光谱曲面">
+    <div class="bb3d-panel__head">
+      <div>
+        <span class="eyebrow">BLACKBODY SPECTRUM SURFACE · B(λ,T)</span>
+        <h3>黑体辐射光谱曲面 B(λ,T)</h3>
+        <p>曲面是黑体辐射实验 o4 的普朗克谱随波长与温度的变化，由真实模型在渲染时实时计算；不是相图。金色脊线为维恩位移峰值 λ_max(T)。拖动旋转查看。</p>
+      </div>
+      <span class="bb3d-panel__tag">模型模拟 · 非实测数据</span>
+    </div>
+    <div class="bb3d-panel__body">
+      <canvas id="bb3d" width="900" height="520" aria-label="黑体辐射光谱三维曲面"></canvas>
+      <div class="bb3d-panel__foot"><span>拖动旋转曲面</span><button id="bb3dReset" type="button">重置视角</button><span data-bb3d-readout role="status"></span></div>
+    </div>
+  </section>
   <section class="bt2" aria-label="实验参数控制、公式计算与原理说明">
     <div class="pnl p1"><h3>⚙️ 物理变量控制台</h3><div id="pb"></div></div>
     <div class="pnl p2"><h3>📐 公式与实时计算</h3><div id="fb"></div></div>
@@ -107,6 +138,8 @@
 <script src="./assets/js/photoelectric-challenge.js?v=20261130-photoelectric-challenge-v1"></script>
 <script src="./assets/js/legacy-app.js?v=20261209-unit-review-v1"></script>
 <script src="./assets/js/experiment-catalogue.js?v=20261130-photoelectric-challenge-v1"></script>
+<script src="./assets/js/multichannel-panel.js?v=20261211-multichannel-v1"></script>
+<script src="./assets/js/blackbody-surface.js?v=20261211-multichannel-v1"></script>
   <script src="./assets/js/workspace-v5.js?v=20261021-ui-restoration-v1"></script>
   <script src="./assets/js/workspace-v5-context.js?v=20261022-context-mount-v3"></script>
 <script src="./assets/js/nist-webbook-reference-v1.js?v=20261022-nist-webbook-v1"></script>
