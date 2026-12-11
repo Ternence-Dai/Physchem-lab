@@ -63,6 +63,7 @@ const VALIDATE_SCRIPTS = [
   'validate-experiments.cjs',
   'validate-flagship-experiments.cjs',
   'validate-flagship-reference-vectors.mjs',
+  'validate-multichannel.cjs',
   'validate-nernst.cjs',
   'validate-nist-reference.cjs',
   'validate-parameter-unit-review.cjs',

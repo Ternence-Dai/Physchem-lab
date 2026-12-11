@@ -17,6 +17,7 @@
 
 ### Added（新增）
 
+- 多通道曲线对照与黑体辐射光谱曲面：四通道并排对照（RLC 谐振、能斯特方程、麦克斯韦-玻尔兹曼分布、米氏方程，各 301 点，均与单曲线视图同源采样）；黑体辐射光谱曲面 B(λ,T) 由 o4 真实普朗克谱实时计算，附维恩脊线与拖动旋转，自写无依赖 canvas 渲染器（未采用核实未通过的 echarts-gl）。通道标题只用实验本名，不借用电化学工作站通道名；曲面明确不是相图。
 - (verify) add axe a11y structural audit step with baseline (wave 6 rollout) (`0e404ea`)
 
 ### Changed（变更）
