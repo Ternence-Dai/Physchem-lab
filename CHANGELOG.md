@@ -1,3 +1,10 @@
+## 2026-12-11 — Correlated uncertainty propagation
+
+- Added optional, dimensionless input correlation matrices to first-order uncertainty propagation.
+- Validate square/dense shape, finite coefficients, [-1, 1] bounds, unit diagonal, symmetry and positive semidefiniteness.
+- Preserve the matrix in results and expose signed per-component variance fractions when covariance terms are present.
+- Independent-input behavior remains the default. No correlation is inferred, and no dimensional covariance matrix or unit conversion is implied.
+
 # Changelog
 
 本仓库的显著变更记录于此，版式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号与提交约定见《CHANGELOG 维护约定》。

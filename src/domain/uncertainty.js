@@ -25,6 +25,99 @@ function assertExactKeys(value, expected, label) {
   }
 }
 
+
+function validateCorrelationMatrix(value, size) {
+  if (!Array.isArray(value) || value.length !== size) {
+    throw new RangeError("correlationMatrix must be a square matrix matching the component count");
+  }
+
+  const matrix = [];
+  for (let rowIndex = 0; rowIndex < size; rowIndex += 1) {
+    const row = value[rowIndex];
+    if (!Array.isArray(row) || row.length !== size) {
+      throw new RangeError("correlationMatrix must be a square matrix matching the component count");
+    }
+    const normalizedRow = [];
+    for (let columnIndex = 0; columnIndex < size; columnIndex += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(row, String(columnIndex));
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new TypeError("correlationMatrix must be a dense matrix of own data values");
+      }
+      const coefficient = descriptor.value;
+      if (typeof coefficient !== "number" || !Number.isFinite(coefficient) ||
+          coefficient < -1 || coefficient > 1) {
+        throw new RangeError("correlationMatrix coefficients must be finite numbers from -1 to 1");
+      }
+      if (rowIndex === columnIndex && coefficient !== 1) {
+        throw new RangeError("correlationMatrix diagonal coefficients must equal 1");
+      }
+      normalizedRow.push(coefficient);
+    }
+    matrix.push(normalizedRow);
+  }
+
+  for (let row = 0; row < size; row += 1) {
+    for (let column = row + 1; column < size; column += 1) {
+      const left = matrix[row][column];
+      const right = matrix[column][row];
+      if (Math.abs(left - right) > 1e-12) {
+        throw new RangeError("correlationMatrix must be symmetric");
+      }
+      const symmetric = (left + right) / 2;
+      matrix[row][column] = symmetric;
+      matrix[column][row] = symmetric;
+    }
+  }
+
+  // Cholesky factorization with semidefinite pivots.
+  const lower = Array.from({ length: size }, () => Array(size).fill(0));
+  const tolerance = 1e-12;
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column <= row; column += 1) {
+      let residual = matrix[row][column];
+      for (let prior = 0; prior < column; prior += 1) {
+        residual -= lower[row][prior] * lower[column][prior];
+      }
+      if (row === column) {
+        if (residual < -tolerance) {
+          throw new RangeError("correlationMatrix must be positive semidefinite");
+        }
+        lower[row][column] = Math.sqrt(Math.max(0, residual));
+      } else if (lower[column][column] > tolerance) {
+        lower[row][column] = residual / lower[column][column];
+      } else if (Math.abs(residual) > tolerance) {
+        throw new RangeError("correlationMatrix must be positive semidefinite");
+      }
+    }
+  }
+
+  return {
+    matrix: Object.freeze(matrix.map(row => Object.freeze(row))),
+    lower
+  };
+}
+
+function correlatedNorm(lower, contributions) {
+  const transformed = [];
+  for (let column = 0; column < contributions.length; column += 1) {
+    // Kahan summation limits cancellation error in L^T c.
+    let sum = 0;
+    let compensation = 0;
+    for (let row = column; row < contributions.length; row += 1) {
+      const term = lower[row][column] * contributions[row];
+      const adjusted = term - compensation;
+      const next = sum + adjusted;
+      compensation = (next - sum) - adjusted;
+      sum = next;
+    }
+    if (!Number.isFinite(sum)) {
+      throw new RangeError("correlated uncertainty exceeds the finite numeric range");
+    }
+    transformed.push(sum);
+  }
+  return Math.hypot(...transformed);
+}
+
 /**
  * Propagate standard uncertainty through a first-order linear approximation.
  * Each component contains: name, sensitivity, standardUncertainty.
@@ -33,7 +126,7 @@ export function propagateStandardUncertainty(input) {
   assertPlainRecord(input, "input");
   const inputKeys = Reflect.ownKeys(input);
   if (inputKeys.some(key => typeof key !== "string" ||
-      !["value", "components", "coverageFactor"].includes(key))) {
+      !["value", "components", "coverageFactor", "correlationMatrix"].includes(key))) {
     throw new TypeError("input contains unsupported fields");
   }
 
@@ -42,6 +135,10 @@ export function propagateStandardUncertainty(input) {
   const coverageFactor = Object.prototype.hasOwnProperty.call(input, "coverageFactor")
     ? ownDataValue(input, "coverageFactor", "input")
     : 2;
+  const hasCorrelationMatrix = Object.prototype.hasOwnProperty.call(input, "correlationMatrix");
+  const correlation = hasCorrelationMatrix
+    ? validateCorrelationMatrix(ownDataValue(input, "correlationMatrix", "input"), components.length)
+    : null;
 
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError("value must be a finite number");
@@ -91,19 +188,32 @@ export function propagateStandardUncertainty(input) {
     validated.push({ name, sensitivity, standardUncertainty, signedOutputContribution });
   }
 
-  // Math.hypot scales internally, avoiding overflow from naively summing c_i².
-  const standardUncertainty = Math.hypot(...contributions);
+  // Math.hypot scales internally. With correlations, R = L L^T and
+  // u_c = ||L^T c||, where c_i = (partial y / partial x_i) * u(x_i).
+  const standardUncertainty = correlation
+    ? correlatedNorm(correlation.lower, contributions)
+    : Math.hypot(...contributions);
   const expandedUncertainty = coverageFactor * standardUncertainty;
   if (!Number.isFinite(standardUncertainty) || !Number.isFinite(expandedUncertainty)) {
     throw new RangeError("propagated uncertainty exceeds the finite numeric range");
   }
 
-  const budget = validated.map(component => Object.freeze({
-    ...component,
-    varianceFraction: standardUncertainty === 0
-      ? 0
-      : (component.signedOutputContribution / standardUncertainty) ** 2
-  }));
+  const normalizedContributions = standardUncertainty === 0
+    ? contributions.map(() => 0)
+    : contributions.map(contribution => contribution / standardUncertainty);
+  const budget = validated.map((component, index) => {
+    let varianceFraction = normalizedContributions[index] ** 2;
+    if (correlation && standardUncertainty !== 0) {
+      let correlatedContribution = 0;
+      for (let column = 0; column < normalizedContributions.length; column += 1) {
+        correlatedContribution += correlation.matrix[index][column] * normalizedContributions[column];
+      }
+      // Correlated component fractions are signed because covariance can
+      // reduce an individual input's net contribution to total variance.
+      varianceFraction = normalizedContributions[index] * correlatedContribution;
+    }
+    return Object.freeze({ ...component, varianceFraction });
+  });
 
   let relativeStandardUncertainty = null;
   let relativeStandardUncertaintyPercent = null;
@@ -119,7 +229,10 @@ export function propagateStandardUncertainty(input) {
   }
 
   return Object.freeze({
-    method: "first-order sensitivity-coefficient propagation; independent inputs",
+    method: correlation
+      ? "first-order sensitivity-coefficient propagation; correlated inputs"
+      : "first-order sensitivity-coefficient propagation; independent inputs",
+    ...(correlation ? { correlationMatrix: correlation.matrix } : {}),
     value,
     standardUncertainty,
     expandedUncertainty,
