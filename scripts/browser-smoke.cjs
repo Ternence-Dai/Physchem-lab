@@ -10,7 +10,10 @@ const fs = require('node:fs');
   page.on('pageerror', error => pageErrors.push(error.message));
 
   try {
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+    // The instrument-workbench assertions below are about a single
+    // experiment view, so land on one explicitly: plain '/' opens the lab
+    // overview (see the overview-scope check at the end of this script).
+    await page.goto('http://127.0.0.1:4173/#exp=p1', { waitUntil: 'networkidle', timeout: 30000 });
     const referenceStylesheet = page.locator('link[rel="stylesheet"][href*="reference-platform-v4.css"]');
     if (await referenceStylesheet.count() !== 1) throw new Error('PhysChem control-room stylesheet is not linked');
     const referenceCssResponse = await page.request.get(await referenceStylesheet.evaluate(node => node.href));
@@ -431,6 +434,51 @@ const fs = require('node:fs');
     }));
     if (mobileCanvas.width < 100 || mobileCanvas.height < 100 || mobileCanvas.cssWidth < 200) {
       throw new Error(`Mobile canvas did not size correctly: ${JSON.stringify(mobileCanvas)}`);
+    }
+
+    // Overview scoping (2026-12-11): the four-channel panel and the
+    // blackbody 3D surface belong only to the lab overview — never inside a
+    // single experiment view — except that the surface is o4's own data, so
+    // it also shows on o4's own view. Plain '/' must land on the overview;
+    // picking any experiment must hide both sections; o4 shows only the
+    // surface; the sidebar 总览 button must bring the overview back.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+    await page.waitForFunction(() => document.querySelectorAll('#lst .it').length === 108);
+    const homeVisibility = () => page.evaluate(() => {
+      const shown = id => { const n = document.querySelector(id); return !!n && getComputedStyle(n).display !== 'none'; };
+      return {
+        title: document.querySelector('#et')?.textContent.trim(),
+        multichannel: shown('#multichannel'),
+        blackbody: shown('#blackbody3d'),
+        simulation: shown('#sw'),
+        panels: shown('#experimentPanels'),
+        notebook: shown('#labNotebook')
+      };
+    });
+    const overview = await homeVisibility();
+    if (overview.title !== '实验室总览' || !overview.multichannel || !overview.blackbody ||
+        overview.simulation || overview.panels || overview.notebook) {
+      throw new Error('Lab overview must show the four-channel panel and blackbody surface and hide experiment sections: ' + JSON.stringify(overview));
+    }
+    await page.locator('#lst .it').nth(0).click();
+    await page.waitForFunction(() => document.querySelector('#et')?.textContent === '抛体运动轨迹');
+    const experimentView = await homeVisibility();
+    if (experimentView.multichannel || experimentView.blackbody ||
+        !experimentView.simulation || !experimentView.panels || !experimentView.notebook) {
+      throw new Error('A single experiment view must hide both home sections and show its own sections: ' + JSON.stringify(experimentView));
+    }
+    await page.locator('#lst .it').filter({ hasText: '黑体辐射(维恩位移)' }).first().click();
+    await page.waitForFunction(() => document.querySelector('#et')?.textContent === '黑体辐射(维恩位移)');
+    const o4View = await homeVisibility();
+    if (o4View.multichannel || !o4View.blackbody || !o4View.simulation) {
+      throw new Error('The o4 view must show only the blackbody surface, not the four-channel panel: ' + JSON.stringify(o4View));
+    }
+    await page.locator('#homeButton').click();
+    await page.waitForFunction(() => document.querySelector('#et')?.textContent === '实验室总览');
+    const overviewAgain = await homeVisibility();
+    if (!overviewAgain.multichannel || !overviewAgain.blackbody || overviewAgain.simulation) {
+      throw new Error('The sidebar 总览 button must restore the overview: ' + JSON.stringify(overviewAgain));
     }
 
     if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));

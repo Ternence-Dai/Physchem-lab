@@ -164,6 +164,11 @@
     tick();
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', function () {
+        // 面板在单实验视图里是 display:none；此时量到的容器尺寸为 0，
+        // 直接 resize 会把 ECharts 实例压成 0 尺寸。恢复可见后由
+        // syncHomeSections 补发一次 resize，那时再量才是真尺寸。
+        var host = document.getElementById('multichannel');
+        if (!host || host.style.display === 'none') return;
         charts.forEach(function (c) { if (c && typeof c.resize === 'function') c.resize(); });
       });
     }

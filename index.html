@@ -32,6 +32,7 @@
 <body data-workspace="physchem" data-ui="scientific-instrument-room"><a class="skip-link" href="#main-content">跳过导航，进入主要内容</a>
 <aside class="sb" id="experimentSidebar">
   <div class="br"><div class="lg">⚛</div><div><h1>PhysChem Lab</h1><p><span id="catalogueTotal">模型加载中…</span> 个可交互实验</p></div></div>
+  <button class="pz-entry" id="homeButton" type="button" style="border:0;width:auto;text-align:left;font-family:inherit;cursor:pointer">🏠 实验室总览<span>四通道对照 · 黑体辐射曲面</span></button>
   <div class="sc"><input id="search" placeholder="🔍 检索实验 / 标签 / 公式" autocomplete="off"></div>
   <div class="fl"><button data-c="全部" class="on">全部</button><button data-c="物理">物理</button><button data-c="化学">化学</button></div>
   <a class="pz-entry" href="./primary-zone.html">🧒 小学演示专区<span>家长带做 · 21 个家庭演示 · 约 10 分钟/个</span></a>
@@ -79,12 +80,12 @@
       <div class="bb3d-panel__foot"><span>拖动旋转曲面</span><button id="bb3dReset" type="button">重置视角</button><span data-bb3d-readout role="status"></span></div>
     </div>
   </section>
-  <section class="bt2" aria-label="实验参数控制、公式计算与原理说明">
+  <section class="bt2" id="experimentPanels" aria-label="实验参数控制、公式计算与原理说明">
     <div class="pnl p1"><h3>⚙️ 物理变量控制台</h3><div id="pb"></div></div>
     <div class="pnl p2"><h3>📐 公式与实时计算</h3><div id="fb"></div></div>
     <div class="pnl p3"><h3>📘 公式助教 <span class="bd">LOCAL</span></h3><div id="tb2" class="tt"></div></div>
   </section>
-  <section class="lab-notebook" aria-labelledby="labNotebookTitle">
+  <section class="lab-notebook" id="labNotebook" aria-labelledby="labNotebookTitle">
     <div class="lab-notebook__head">
       <div>
         <span class="eyebrow">LAB NOTEBOOK · OBSERVATION RECORD</span>

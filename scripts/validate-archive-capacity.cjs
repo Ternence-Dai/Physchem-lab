@@ -100,6 +100,7 @@ const restoreState = {
   ARCHIVE_MODEL_VERSION:'physchem-engine-v2',
   toast() {}, setExperimentSidebarOpen() {}, buildParams() {}, buildPanel() {},
   renderList() {}, refreshTutor() {}, updateExperimentNoteCount() {},
+  syncHomeSections() {},
   setTimeout() {}, paused:false, P:{}, ST:{}, cur:null,
   E: id => ({textContent:'',value:''})
 };

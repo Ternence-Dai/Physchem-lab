@@ -113,4 +113,32 @@ for (const token of ['multichannel', 'blackbody-surface', 'mc-ch', 'bb3d']) {
   assert.ok(!primaryDemos.includes(token), 'child-demo data must not reference the new panels: ' + token);
 }
 
+// 8. Overview scoping (2026-12-11 fix): the two sections belong only to the
+// lab overview. The app used to have no overview view at all — both sections
+// sat in the shared <main> scroll column and selectExp never hid them, so
+// every experiment view showed them. Now the overview exists, experiment
+// views hide both sections, and only o4 (whose data the surface is) keeps
+// the surface on its own view.
+const legacyApp = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
+assert.ok(pageHtml.includes('id="homeButton"'), 'sidebar must offer a 实验室总览 entry point');
+assert.ok(pageHtml.includes('id="experimentPanels"'), 'experiment control section must be addressable for scoping');
+assert.ok(pageHtml.includes('id="labNotebook"'), 'notebook section must be addressable for scoping');
+assert.ok(legacyApp.includes('function showOverview()'), 'legacy-app must define the overview view');
+assert.ok(legacyApp.includes('function syncHomeSections()'), 'legacy-app must define the home-section scope switch');
+const syncFn = legacyApp.slice(legacyApp.indexOf('function syncHomeSections()'));
+assert.ok(syncFn.includes("mc.style.display=overviewMode?'':'none'"),
+  'four-channel panel must be visible only in overview mode');
+assert.ok(syncFn.includes("bb.style.display=(overviewMode||(cur&&cur.id==='o4'))?'':'none'"),
+  'blackbody surface must be visible in overview mode and on o4, nowhere else');
+assert.ok(syncFn.includes("sim.style.display=overviewMode?'none':''"),
+  'overview must hide the experiment simulation section');
+const selectExpFn = legacyApp.slice(legacyApp.indexOf('function selectExp(id)'));
+assert.ok(selectExpFn.includes('overviewMode=false'), 'selecting an experiment must leave overview mode');
+assert.ok(selectExpFn.includes('syncHomeSections()'), 'selecting an experiment must apply the scope');
+assert.ok(legacyApp.includes('if(initialId)selectExp(initialId);else showOverview();'),
+  'plain load must open the overview; only a #exp= deep link opens an experiment');
+assert.ok(!/return 'p1';/.test(legacyApp.slice(legacyApp.indexOf('function initialExperimentId()'), legacyApp.indexOf('function initialExperimentId()') + 400)),
+  'no deep link must no longer default to p1');
+assert.ok(!primaryZone.includes('homeButton'), 'child-demo page must not gain the overview entry point');
+
 console.log('Multi-channel panel and blackbody surface checks passed.');
