@@ -114,3 +114,97 @@ test("rejects property accessors instead of evaluating hidden caller logic", () 
   });
   assert.throws(() => propagateStandardUncertainty({ value: 1, components: [component] }), /own data property/);
 });
+
+ 
+test("propagates correlated input uncertainty through a validated correlation matrix", () => {
+  // y = x + z; rho(x,z)=0.5, so u^2(y)=0.3^2+0.4^2+2*0.5*0.3*0.4=0.37.
+  const result = propagateStandardUncertainty({
+    value: 12,
+    components: [
+      { name: "x", sensitivity: 1, standardUncertainty: 0.3 },
+      { name: "z", sensitivity: 1, standardUncertainty: 0.4 }
+    ],
+    correlationMatrix: [[1, 0.5], [0.5, 1]]
+  });
+  assert.ok(Math.abs(result.standardUncertainty - Math.sqrt(0.37)) < 1e-14);
+  assert.match(result.method, /correlated inputs/);
+  assert.deepEqual(result.correlationMatrix, [[1, 0.5], [0.5, 1]]);
+  assert.ok(Math.abs(result.components.reduce((sum, item) => sum + item.varianceFraction, 0) - 1) < 1e-14);
+  assert.ok(result.components.every(item => Number.isFinite(item.varianceFraction)));
+});
+
+test("negative and perfect anticorrelation reduce propagated uncertainty without invalid variance", () => {
+  const partial = propagateStandardUncertainty({
+    value: 10,
+    components: [
+      { name: "x", sensitivity: 1, standardUncertainty: 1 },
+      { name: "z", sensitivity: 1, standardUncertainty: 1 }
+    ],
+    correlationMatrix: [[1, -0.5], [-0.5, 1]]
+  });
+  assert.equal(partial.standardUncertainty, 1);
+
+  const cancelled = propagateStandardUncertainty({
+    value: 10,
+    components: [
+      { name: "x", sensitivity: 1, standardUncertainty: 1 },
+      { name: "z", sensitivity: 1, standardUncertainty: 1 }
+    ],
+    correlationMatrix: [[1, -1], [-1, 1]]
+  });
+  assert.equal(cancelled.standardUncertainty, 0);
+  assert.ok(cancelled.components.every(item => item.varianceFraction === 0));
+});
+
+test("rejects malformed, asymmetric, non-unit-diagonal and non-PSD correlation matrices", () => {
+  const components = [
+    { name: "x", sensitivity: 1, standardUncertainty: 1 },
+    { name: "y", sensitivity: 1, standardUncertainty: 1 }
+  ];
+  const base = { value: 1, components };
+  assert.throws(() => propagateStandardUncertainty({
+    ...base, correlationMatrix: [[1]]
+  }), /square matrix/);
+  assert.throws(() => propagateStandardUncertainty({
+    ...base, correlationMatrix: [[1, 0.5], [0.2, 1]]
+  }), /symmetric/);
+  assert.throws(() => propagateStandardUncertainty({
+    ...base, correlationMatrix: [[0.9, 0.5], [0.5, 1]]
+  }), /diagonal coefficients must equal 1/);
+  assert.throws(() => propagateStandardUncertainty({
+    ...base, correlationMatrix: [[1, 1.01], [1.01, 1]]
+  }), /from -1 to 1/);
+
+  const sparse = [[1, 0], [0, 1]];
+  delete sparse[1][0];
+  assert.throws(() => propagateStandardUncertainty({
+    ...base, correlationMatrix: sparse
+  }), /dense matrix/);
+
+  assert.throws(() => propagateStandardUncertainty({
+    value: 1,
+    components: [
+      { name: "a", sensitivity: 1, standardUncertainty: 1 },
+      { name: "b", sensitivity: 1, standardUncertainty: 1 },
+      { name: "c", sensitivity: 1, standardUncertainty: 1 }
+    ],
+    correlationMatrix: [[1, -1, -1], [-1, 1, -1], [-1, -1, 1]]
+  }), /positive semidefinite/);
+});
+
+test("correlation matrix must be composed of own data values rather than accessors", () => {
+  const row = [1, 0.5];
+  Object.defineProperty(row, "1", {
+    enumerable: true,
+    configurable: true,
+    get() { throw new Error("must not run"); }
+  });
+  assert.throws(() => propagateStandardUncertainty({
+    value: 1,
+    components: [
+      { name: "x", sensitivity: 1, standardUncertainty: 0.1 },
+      { name: "y", sensitivity: 1, standardUncertainty: 0.1 }
+    ],
+    correlationMatrix: [row, [0.5, 1]]
+  }), /own data values/);
+});
