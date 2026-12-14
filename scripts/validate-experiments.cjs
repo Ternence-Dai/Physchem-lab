@@ -311,8 +311,8 @@ assert.ok(gasBlock.includes('BOLTZMANN') === false,
 
 
 assert.ok(pageHtml.includes('product-system.css?v=20261021-ui-restoration-v1') &&
-          pageHtml.includes('instrument-workbench-v3.css?v=20261022-instrument-workbench-v3'),
-  'PhysChem Lab must load the current V9.2 workspace and archive interaction layer');
+          pageHtml.includes('instrument-workbench-v3.css?v=20261214-overview-scope-v1'),
+  'PhysChem Lab must load the current workspace and overview visibility correction');
 assert.ok(app.includes('function restoreSavedExperiment(index)') &&
           app.includes('data-load-save=') &&
           app.includes('restoreSavedExperiment(Number(button.getAttribute(\'data-load-save\')))'),
