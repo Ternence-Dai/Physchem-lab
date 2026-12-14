@@ -813,9 +813,8 @@ function setExperimentSidebarOpen(open){
  * 隐藏四通道面板；黑体曲面例外——它是 o4 自身的数据，在 o4 自己的实验
  * 视图里也显示。总览里同时隐藏实验专属区块（动态图示、参数/公式面板、
  * 观察记录），否则总览仍会残留上一个实验的 stale 内容。
- * 全部用 style.display 而不用 hidden 属性：.bt2 在
- * instrument-workbench-v3.css 里被 display:grid!important 钉死，UA 的
- * [hidden] 规则压不住它。 */
+ * 用 style.display 切换视图；.bt2 的网格声明不得使用 !important，
+ * 否则内联 display:none 会失效，导致总览残留实验参数/公式控制区。 */
 function syncHomeSections(){
   var mc=E('multichannel');if(mc)mc.style.display=overviewMode?'':'none';
   var bb=E('blackbody3d');if(bb)bb.style.display=(overviewMode||(cur&&cur.id==='o4'))?'':'none';
