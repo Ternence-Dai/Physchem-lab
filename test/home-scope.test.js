@@ -98,8 +98,13 @@ test('view switching is wired through selectExp, showOverview and archive restor
   const selectExp = legacyApp.slice(legacyApp.indexOf('function selectExp(id)'));
   assert.ok(selectExp.includes('overviewMode=false'), 'selectExp must leave overview mode');
   assert.ok(selectExp.includes('syncHomeSections()'), 'selectExp must apply the scope');
-  assert.ok(legacyApp.includes('syncHomeSections();\n  toast(\'已载入实验参数'),
-    'restoring a saved experiment must re-enter an experiment view');
+  const restoreStart = legacyApp.indexOf('function restoreSavedExperiment(index)');
+  const restoreEnd = legacyApp.indexOf('\nfunction ', restoreStart + 1);
+  assert.ok(restoreStart >= 0, 'saved experiment restore handler must exist');
+  const restoreSavedExperiment = legacyApp.slice(restoreStart, restoreEnd);
+  assert.ok(restoreSavedExperiment.includes('overviewMode=false') &&
+            restoreSavedExperiment.includes('syncHomeSections()'),
+    'restoring a saved experiment must leave overview mode and refresh section visibility');
   assert.ok(legacyApp.includes('if(initialId)selectExp(initialId);else showOverview();'),
     'boot must open the overview unless a #exp= deep link names an experiment');
   assert.ok(legacyApp.includes("homeButton)homeButton.onclick=function(){showOverview();};") ||
