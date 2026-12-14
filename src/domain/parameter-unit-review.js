@@ -58,10 +58,33 @@ export function createParameterUnitReviewSnapshot(experimentId) {
 /** Only exact unresolved keys in the evidence registry are valid archive metadata. */
 export function validateParameterUnitReviewSnapshot(experimentId, snapshot) {
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return false;
-  const fields = Object.keys(snapshot).sort();
-  if (fields.length !== 2 || fields[0] !== "schemaVersion" || fields[1] !== "unresolvedKeys") return false;
-  if (snapshot.schemaVersion !== 1) return false;
-  const actual = denseStringArray(snapshot.unresolvedKeys, 4);
+
+  let schemaVersionDescriptor;
+  let unresolvedKeysDescriptor;
+  try {
+    const prototype = Object.getPrototypeOf(snapshot);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+
+    const fields = Reflect.ownKeys(snapshot);
+    if (fields.length !== 2 ||
+        fields.some(key => typeof key !== "string" ||
+          (key !== "schemaVersion" && key !== "unresolvedKeys"))) return false;
+
+    schemaVersionDescriptor = Object.getOwnPropertyDescriptor(snapshot, "schemaVersion");
+    unresolvedKeysDescriptor = Object.getOwnPropertyDescriptor(snapshot, "unresolvedKeys");
+  } catch {
+    return false;
+  }
+
+  // Archive metadata is data, not executable caller logic. Never invoke getters
+  // while validating a record that may have come from an imported archive.
+  for (const descriptor of [schemaVersionDescriptor, unresolvedKeysDescriptor]) {
+    if (!descriptor || !descriptor.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) return false;
+  }
+  if (schemaVersionDescriptor.value !== 1) return false;
+
+  const actual = denseStringArray(unresolvedKeysDescriptor.value, 4);
   if (!actual || !actual.length) return false;
   const expected = listParameterUnitReview(experimentId).map(entry => entry.key);
   return actual.length === expected.length &&

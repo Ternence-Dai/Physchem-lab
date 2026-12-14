@@ -96,7 +96,7 @@ after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
 });
 
-async function openWorkbench(t) {
+async function openWorkbench(t, target = '/') {
   if (!browser) {
     t.skip(browserUnavailableReason || 'browser unavailable');
     return null;
@@ -137,7 +137,7 @@ async function openWorkbench(t) {
       writeRequests.push(`${request.method()} ${request.url()}`);
     }
   });
-  await page.goto(baseUrl + '/', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.goto(baseUrl + target, { waitUntil: 'networkidle', timeout: 30000 });
   return { context, page, pageErrors, consoleErrors, writeRequests };
 }
 
@@ -194,16 +194,31 @@ test('catalogue sidebar loads the full experiment list', async (t) => {
   }
 });
 
-test('default experiment renders its chart canvas', async (t) => {
+test('default entry renders the laboratory overview instead of an implicit experiment', async (t) => {
   const session = await openWorkbench(t);
   if (!session) return;
   const { context, page } = session;
   try {
-    assert.equal(
-      await page.locator('h2').first().innerText(),
-      '抛体运动轨迹',
-    );
+    assert.equal(await page.locator('h2').first().innerText(), '实验室总览');
+    assert.equal(await page.locator('#multichannel').isVisible(), true);
+    assert.equal(await page.locator('#blackbody3d').isVisible(), true);
+    assert.equal(await page.locator('#sw').isVisible(), false);
+    assert.equal(await page.locator('#experimentPanels').isVisible(), false);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an explicit experiment deep link renders its own chart canvas', async (t) => {
+  const session = await openWorkbench(t, '/#exp=p1');
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    assert.equal(await page.locator('h2').first().innerText(), '抛体运动轨迹');
     await page.waitForSelector('#sw canvas', { timeout: 15000 });
+    assert.equal(await page.locator('#multichannel').isVisible(), false);
+    assert.equal(await page.locator('#experimentPanels').isVisible(), true);
     assertClean(session);
   } finally {
     await context.close();

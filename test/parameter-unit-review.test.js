@@ -36,6 +36,47 @@ test('archive snapshot stores only the unresolved parameter keys', () => {
   assert.equal(createParameterUnitReviewSnapshot('p1'), null);
 });
 
+test('archive snapshot validation refuses accessors and hidden metadata without executing getters', () => {
+  let getterCalls = 0;
+  const schemaAccessor = { unresolvedKeys: ['k'] };
+  Object.defineProperty(schemaAccessor, 'schemaVersion', {
+    enumerable: true,
+    get() {
+      getterCalls += 1;
+      return 1;
+    }
+  });
+  assert.equal(validateParameterUnitReviewSnapshot('k13', schemaAccessor), false);
+  assert.equal(getterCalls, 0);
+
+  const keysAccessor = { schemaVersion: 1 };
+  Object.defineProperty(keysAccessor, 'unresolvedKeys', {
+    enumerable: true,
+    get() {
+      getterCalls += 1;
+      return ['k'];
+    }
+  });
+  assert.equal(validateParameterUnitReviewSnapshot('k13', keysAccessor), false);
+  assert.equal(getterCalls, 0);
+
+  const nonEnumerableExtra = { schemaVersion: 1, unresolvedKeys: ['k'] };
+  Object.defineProperty(nonEnumerableExtra, 'unit', { value: '1' });
+  assert.equal(validateParameterUnitReviewSnapshot('k13', nonEnumerableExtra), false);
+
+  const symbolExtra = { schemaVersion: 1, unresolvedKeys: ['k'] };
+  symbolExtra[Symbol('hidden-metadata')] = true;
+  assert.equal(validateParameterUnitReviewSnapshot('k13', symbolExtra), false);
+});
+
+test('archive snapshot validation accepts an exact null-prototype data record', () => {
+  const snapshot = Object.assign(Object.create(null), {
+    schemaVersion: 1,
+    unresolvedKeys: ['k']
+  });
+  assert.equal(validateParameterUnitReviewSnapshot('k13', snapshot), true);
+});
+
 test('archive snapshot validation is bound to exact experiment and keys', () => {
   assert.equal(validateParameterUnitReviewSnapshot('k13',
     { schemaVersion: 1, unresolvedKeys: ['k'] }), true);
