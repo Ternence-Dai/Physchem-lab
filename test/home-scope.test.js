@@ -13,6 +13,8 @@ import vm from 'node:vm';
 const legacyApp = await readFile(new URL('../assets/js/legacy-app.js', import.meta.url), 'utf8');
 const indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const panelSource = await readFile(new URL('../assets/js/multichannel-panel.js', import.meta.url), 'utf8');
+const instrumentWorkbenchCss = await readFile(new URL('../assets/css/instrument-workbench-v3.css', import.meta.url), 'utf8');
+const serviceWorker = await readFile(new URL('../service-worker.js', import.meta.url), 'utf8');
 
 function extractFunction(source, name) {
   const match = source.match(new RegExp('function ' + name + '\\(\\)\\{[\\s\\S]*?\\n\\}'));
@@ -130,6 +132,17 @@ test('the page mounts the home entry point and keeps both sections and their lab
   assert.ok(indexHtml.includes('id="experimentPanels"'), 'experiment control section must be addressable for scoping');
   assert.ok(indexHtml.includes('id="labNotebook"'), 'notebook section must be addressable for scoping');
   assert.ok(indexHtml.includes('模型模拟 · 非实测数据'), 'simulation disclaimer labels must be kept');
+});
+
+test('overview CSS allows inline hiding of experiment panels and cache versions the fix', () => {
+  const layoutRule = instrumentWorkbenchCss.split('\n')
+    .find(line => line.includes('body[data-workspace="physchem"] .bt2{'));
+  assert.ok(layoutRule, 'instrument workbench layout rule must exist');
+  assert.ok(layoutRule.includes('display:grid;'));
+  assert.equal(layoutRule.includes('display:grid!important'), false);
+  assert.ok(indexHtml.includes('instrument-workbench-v3.css?v=20261214-overview-scope-v1'));
+  assert.ok(serviceWorker.includes("const CACHE = 'physchem-v12'"));
+  assert.ok(serviceWorker.includes('./assets/css/instrument-workbench-v3.css?v=20261214-overview-scope-v1'));
 });
 
 test('the channel panel does not resize its charts while hidden', () => {
