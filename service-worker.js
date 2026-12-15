@@ -2,7 +2,7 @@
 
 // Physchem Lab PWA: cache public application assets only. Experiment runs,
 // measurements, notebook content and future instrument/API payloads are network-only.
-const CACHE = 'physchem-v12';
+const CACHE = 'physchem-v13';
 const PRECACHE = [
   './',
   './index.html',
@@ -40,7 +40,11 @@ const PRECACHE = [
   './assets/js/workspace-v5-context.js',
   './src/domain/parameter-unit-review.js',
   './assets/js/nist-webbook-reference-v1.js',
-  './assets/js/pwa-install-prompt.js'
+  './assets/js/pwa-install-prompt.js',
+  './assets/css/physchem-bench-identity-v1.css?v=20261215-bench-identity-v1',
+  './assets/css/physchem-bench-identity-v1.css',
+  './assets/js/physchem-bench-identity-v1.js?v=20261215-bench-identity-v1',
+  './assets/js/physchem-bench-identity-v1.js'
 ];
 
 const STATIC_ASSET_PATH = /\.(?:css|js|mjs|svg|png|webp|ico|woff2?|webmanifest)$/i;

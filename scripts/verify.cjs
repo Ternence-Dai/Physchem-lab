@@ -58,6 +58,7 @@ const full = process.argv.includes('--full');
 // is exactly the set of validate-* files in scripts/.
 const VALIDATE_SCRIPTS = [
   'validate-archive-capacity.cjs',
+  'validate-bench-identity.cjs',
   'validate-blackbody.cjs',
   'validate-experiment-evidence.cjs',
   'validate-experiments.cjs',
