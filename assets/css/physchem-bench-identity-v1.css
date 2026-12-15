@@ -1,0 +1,192 @@
+/* PhysChem Lab — bench identity layer (2026-12-15), loaded last.
+   Full-screen experiment bench: thin instrument rail (rack / bench /
+   dock / notebook), collapsible experiment rack, simulation hero on a
+   graphite graph-paper bench, variable console as a right or bottom
+   instrument dock, notebook as a slide-over. Shell only — experiment
+   definitions, models, archives, Manim and the primary-school zone
+   are untouched, and the overview scope (four-channel panel and
+   blackbody surface only on the overview, surface also on o4) stays
+   owned by syncHomeSections inline display; this layer never sets
+   display on those sections. */
+body[data-workspace="physchem"].pc-bench{
+  --pc-rail-h:46px;--pc-rack-w:294px;--pc-dock-w:376px;
+  --pc-graphite:#14171c;--pc-graphite-2:#1b1f26;--pc-graphite-3:#22272f;
+  --pc-grid-line:rgba(120,160,190,.09);--pc-grid-line-strong:rgba(120,160,190,.16);
+  --pc-amber:#f5b942;--pc-cyan:#39d5e8;--pc-ink:#e8eef4;--pc-dim:#9fb0bf;
+  --pc-mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  background:
+    linear-gradient(var(--pc-grid-line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--pc-grid-line) 1px,transparent 1px),
+    linear-gradient(var(--pc-grid-line-strong) 1px,transparent 1px),
+    linear-gradient(90deg,var(--pc-grid-line-strong) 1px,transparent 1px),
+    var(--pc-graphite)!important;
+  background-size:28px 28px,28px 28px,140px 140px,140px 140px,auto!important;
+  color:var(--pc-ink)!important;
+}
+
+/* --- thin top instrument rail --- */
+body[data-workspace="physchem"] .pc-rail{
+  position:fixed;inset:0 0 auto 0;height:var(--pc-rail-h);z-index:90;
+  display:flex;align-items:center;gap:14px;padding:0 12px;
+  background:linear-gradient(180deg,#1e232b,#14171c);
+  border-bottom:1px solid #333a45;box-shadow:0 1px 0 rgba(245,185,66,.35);
+  color:var(--pc-ink);
+}
+body[data-workspace="physchem"] .pc-rail__brand{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
+body[data-workspace="physchem"] .pc-rail__mark{color:var(--pc-amber);font-size:17px;line-height:1}
+body[data-workspace="physchem"] .pc-rail__name{font-weight:800;font-size:13px;letter-spacing:.02em;white-space:nowrap}
+body[data-workspace="physchem"] .pc-rail__code,
+body[data-workspace="physchem"] .pc-rail__btn-code{
+  font-family:var(--pc-mono);font-size:9px;letter-spacing:.18em;color:var(--pc-amber);
+}
+body[data-workspace="physchem"] .pc-rail__nav{display:flex;gap:6px;flex:0 0 auto}
+body[data-workspace="physchem"] .pc-rail__btn{
+  display:flex;align-items:baseline;gap:6px;min-height:34px;padding:6px 11px;
+  border:1px solid #39424f;border-radius:7px;background:#1b1f26;color:var(--pc-ink);
+  font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+}
+body[data-workspace="physchem"] .pc-rail__btn:hover{border-color:var(--pc-cyan)}
+body[data-workspace="physchem"] .pc-rail__btn[aria-pressed="true"]{
+  border-color:var(--pc-amber);background:rgba(245,185,66,.12);color:#ffd98a;
+}
+body[data-workspace="physchem"] .pc-rail__btn:focus-visible{outline:3px solid var(--pc-cyan);outline-offset:2px}
+body[data-workspace="physchem"] .pc-rail__readout{
+  display:flex;align-items:center;gap:10px;margin-left:auto;min-width:0;
+  font-family:var(--pc-mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--pc-dim);
+}
+body[data-workspace="physchem"] .pc-rail__view{color:var(--pc-cyan);white-space:nowrap}
+body[data-workspace="physchem"] .pc-rail__title{
+  max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--pc-ink);
+}
+body[data-workspace="physchem"] .pc-rail__tag{
+  flex:0 0 auto;padding:3px 8px;border:1px solid rgba(245,185,66,.55);border-radius:999px;
+  color:var(--pc-amber);font-size:10px;white-space:nowrap;
+}
+
+/* --- experiment rack: collapsible left drawer --- */
+body[data-workspace="physchem"].pc-bench #experimentSidebar{
+  top:var(--pc-rail-h)!important;height:auto!important;bottom:0!important;
+  background:linear-gradient(180deg,#191d24,#12151a)!important;
+  border-right:1px solid #333a45!important;
+  transition:transform .22s ease;
+}
+body[data-workspace="physchem"].pc-bench.pc-rack-collapsed #experimentSidebar{
+  transform:translateX(-105%);
+}
+body[data-workspace="physchem"].pc-bench #experimentSidebar .cnt,
+body[data-workspace="physchem"].pc-bench #experimentSidebar .ft{
+  font-family:var(--pc-mono);font-variant-numeric:tabular-nums;
+}
+
+/* --- bench column --- */
+body[data-workspace="physchem"].pc-bench #main-content{
+  top:var(--pc-rail-h)!important;left:var(--pc-rack-w)!important;
+  background:transparent!important;transition:left .22s ease,right .22s ease;
+}
+body[data-workspace="physchem"].pc-bench.pc-rack-collapsed #main-content{left:0!important}
+body[data-workspace="physchem"].pc-bench .tb{
+  background:rgba(20,23,28,.94)!important;border-bottom:1px solid #333a45!important;
+}
+body[data-workspace="physchem"].pc-bench .tb h2{color:var(--pc-ink)}
+body[data-workspace="physchem"].pc-bench .tb p{color:var(--pc-dim)}
+
+/* simulation is the bench hero: first screen, graph-paper scope face */
+body[data-workspace="physchem"].pc-bench #sw{
+  margin:12px 16px 14px;min-height:calc(100dvh - var(--pc-rail-h) - 104px);
+  border:1px solid #3a434f;border-top:3px solid var(--pc-amber);border-radius:10px;
+  background:
+    linear-gradient(rgba(57,213,232,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(57,213,232,.07) 1px,transparent 1px),
+    radial-gradient(ellipse at 50% 42%,#1d2733 0%,#10141a 74%);
+  background-size:28px 28px,28px 28px,auto;
+  box-shadow:0 18px 42px rgba(0,0,0,.38),inset 0 0 0 1px rgba(57,213,232,.08);
+}
+body[data-workspace="physchem"].pc-bench #cv{min-height:calc(100dvh - var(--pc-rail-h) - 104px)}
+body[data-workspace="physchem"].pc-bench .simulation-status{
+  font-family:var(--pc-mono);font-variant-numeric:tabular-nums;
+  border-color:rgba(57,213,232,.45);color:#bfe9f2;
+}
+body[data-workspace="physchem"].pc-bench .simulation-status b{color:var(--pc-cyan)}
+
+/* --- instrument dock: right on wide screens, bottom stack below --- */
+body[data-workspace="physchem"].pc-bench .bt2 .pnl{
+  background:linear-gradient(180deg,var(--pc-graphite-3),var(--pc-graphite-2));
+  border:1px solid #39424f;border-radius:10px;color:var(--pc-ink);
+}
+body[data-workspace="physchem"].pc-bench .bt2 .p1{border-top:3px solid var(--pc-cyan)}
+body[data-workspace="physchem"].pc-bench .bt2 .p2{border-top:3px solid var(--pc-amber)}
+body[data-workspace="physchem"].pc-bench .bt2 .pnl h3{color:#f2f6fa}
+body[data-workspace="physchem"].pc-bench .bt2 .pnl label,
+body[data-workspace="physchem"].pc-bench .bt2 .pnl small{color:var(--pc-dim)}
+body[data-workspace="physchem"].pc-bench .bt2 .pnl output,
+body[data-workspace="physchem"].pc-bench .bt2 .pnl .v,
+body[data-workspace="physchem"].pc-bench .bt2 .pnl input[type="number"]{
+  font-family:var(--pc-mono);font-variant-numeric:tabular-nums;color:#ffd98a;
+}
+@media(min-width:1181px){
+  body[data-workspace="physchem"].pc-bench[data-pc-view="experiment"]:not(.pc-dock-closed) #main-content{
+    right:var(--pc-dock-w)!important;
+  }
+  body[data-workspace="physchem"].pc-bench .bt2{
+    position:fixed;top:var(--pc-rail-h);right:0;bottom:0;width:var(--pc-dock-w);
+    z-index:40;overflow-y:auto;margin:0!important;padding:12px!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"controls" "results" "tutor"!important;
+    background:linear-gradient(180deg,#171b21,#12151a);
+    border-left:1px solid #333a45;box-shadow:-14px 0 34px rgba(0,0,0,.35);
+    transition:transform .22s ease;
+  }
+  body[data-workspace="physchem"].pc-bench.pc-dock-closed .bt2{transform:translateX(105%)}
+}
+@media(max-width:1180px){
+  body[data-workspace="physchem"].pc-bench .bt2{
+    border-top:2px solid rgba(245,185,66,.5);padding-top:12px;
+  }
+  body[data-workspace="physchem"].pc-bench.pc-dock-closed .bt2{display:none}
+}
+
+/* --- notebook slide-over --- */
+body[data-workspace="physchem"].pc-bench .lab-notebook{
+  position:fixed;top:var(--pc-rail-h);right:0;bottom:0;z-index:80;
+  width:min(440px,94vw);margin:0!important;overflow-y:auto;
+  border-left:1px solid #39424f!important;border-radius:0!important;
+  background:linear-gradient(180deg,#1c2129,#14181f)!important;color:var(--pc-ink);
+  box-shadow:-20px 0 48px rgba(0,0,0,.45);
+  transform:translateX(105%);visibility:hidden;transition:transform .24s ease,visibility .24s;
+}
+body[data-workspace="physchem"].pc-bench.pc-notebook-open .lab-notebook{
+  transform:translateX(0);visibility:visible;
+}
+body[data-workspace="physchem"].pc-bench .lab-notebook textarea{
+  background:#10141a;color:var(--pc-ink);border:1px solid #39424f;
+  font-family:var(--pc-mono);
+}
+
+/* --- narrow screens: rack becomes a bottom drawer, dock stacks --- */
+@media(max-width:760px){
+  body[data-workspace="physchem"] .pc-rail{gap:8px;padding:0 8px}
+  body[data-workspace="physchem"] .pc-rail__name,
+  body[data-workspace="physchem"] .pc-rail__code,
+  body[data-workspace="physchem"] .pc-rail__btn-code,
+  body[data-workspace="physchem"] .pc-rail__title{display:none}
+  body[data-workspace="physchem"] .pc-rail__btn{padding:6px 8px;font-size:12px}
+  body[data-workspace="physchem"].pc-bench #main-content{left:0!important}
+  body[data-workspace="physchem"].pc-bench #experimentSidebar{
+    top:auto!important;left:0!important;right:0;width:auto!important;
+    min-width:0!important;max-width:none!important;height:min(64dvh,560px)!important;
+    border-right:0!important;border-top:2px solid var(--pc-amber)!important;
+    border-radius:14px 14px 0 0;z-index:85!important;
+    transform:translateY(0);
+  }
+  body[data-workspace="physchem"].pc-bench.pc-rack-collapsed #experimentSidebar{
+    transform:translateY(105%);
+  }
+  body[data-workspace="physchem"].pc-bench #sw{margin:10px 10px 12px;min-height:56dvh}
+  body[data-workspace="physchem"].pc-bench #cv{min-height:56dvh}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-workspace="physchem"].pc-bench #experimentSidebar,
+  body[data-workspace="physchem"].pc-bench #main-content,
+  body[data-workspace="physchem"].pc-bench .bt2,
+  body[data-workspace="physchem"].pc-bench .lab-notebook{transition:none}
+}
