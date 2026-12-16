@@ -15,6 +15,10 @@
 
 <!-- 新变更先记到这里；发版/里程碑时把本节归档为日期节。 -->
 
+### Fixed（修复）
+
+- 深度检查轮修复（2026-12-16）：PWA precache 补齐科学计算核心模块图（src/domain/index.js、experiment-archive-comparison.js、uncertainty.js）——此前 legacy-app 动态导入的 domain 核心未预缓存，离线首装会报「科学计算核心加载失败」；实验笔记本输入框压暗与深色台面匹配（experiment-notebook-v9 的 #experimentNote ID 级白色规则压过了全部类级深色规则，台面样式表以同级 ID 特异性应答）；单曲线（ECharts 与 canvas 回退）与四通道图表的轴名/轴线颜色改随系列/通道固定色，不再恒为青色。108 实验、模型、存档、Manim 与孩子模式零改动；PWA 缓存升至 physchem-v15。
+
 ### Added（新增）
 
 - 全屏实验台逐页细化（2026-12-16）：台面上方步骤引导条（选实验→调变量→观察曲线与读数→记录与存档，箭头+当前步高亮，由真实交互推进）；台面右侧动作按钮列（暂停/继续、重置、记录观察、存档、档案，全部代理既有页眉控件、无第二套状态）；左下仪器读数条（主屏状态/可调变量数/档案数，缺显「未记录」）；单曲线与四通道图表新增图例（系列名+标记点，ECharts 与 canvas 回退一致），四通道改固定通道色板（目录色 ch12/o12 同为 #22d3ee 原不可区分）；空态第一步动作（检索无结果一键清除、档案为空一键保存当前实验、小学专区加载失败一键重载）；总览下仪器坞/笔记本轨按钮禁用并说明，不再静默无响应。108 实验、模型、存档、Manim 与孩子模式零改动，四通道+黑体曲面仍只在总览（曲面亦在 o4）；PWA 缓存升至 physchem-v14。借鉴复核见 docs/OPEN_SOURCE_BENCHMARKS.md 第 8 节（PhET GPL-3.0、myPhysicsLab Apache-2.0、Concord Lab MIT、Falstad CircuitJS GPL-2.0，2026-12-16 核实）。

@@ -39,9 +39,9 @@ function drawCurve(c,W,H,p,st,g){
   c.strokeStyle='rgba(120,160,220,.07)';c.lineWidth=1;
   for(var i=0;i<=xt;i++){var xx=xR[0]+(xR[1]-xR[0])*i/xt;var px=x2p(xx);c.beginPath();c.moveTo(px,padT);c.lineTo(px,padT+gh);c.stroke();lb(c,F(xx,1),px,padT+gh+14,'#5a6d87',10,'center');}
   for(var j=0;j<=yt;j++){var yy=yR[0]+(yR[1]-yR[0])*j/yt;var py=y2p(yy);c.beginPath();c.moveTo(padL,py);c.lineTo(padL+gw,py);c.stroke();lb(c,F(yy,1),padL-6,py,'#5a6d87',10,'right');}
-  c.strokeStyle='rgba(34,211,238,.5)';c.lineWidth=2;
-  c.beginPath();c.moveTo(padL,padT);c.lineTo(padL,padT+gh);c.lineTo(padL+gw,padT+gh);c.stroke();
   var col=g.col||'#a78bfa';
+  c.strokeStyle=col+'80';c.lineWidth=2;
+  c.beginPath();c.moveTo(padL,padT);c.lineTo(padL,padT+gh);c.lineTo(padL+gw,padT+gh);c.stroke();
   var data=curveSeriesData(g,p,st.t||0);
   c.beginPath();
   var hasPrev=false;
@@ -60,8 +60,8 @@ function drawCurve(c,W,H,p,st,g){
     var mx=x2p(markerX),my=y2p(myValue);c.fillStyle=mk.c||'#fbbf24';
     c.beginPath();c.arc(mx,my,5,0,7);c.fill();lb(c,mk.l||'',mx+8,my-14,mk.c||'#fbbf24',11);
   }}
-  lb(c,g.xL||'x',padL+gw/2,padT+gh+30,'#22d3ee',11.5,'center');
-  lb(c,g.yL||'y',padL-40,padT+10,'#22d3ee',11.5,'center');
+  lb(c,g.xL||'x',padL+gw/2,padT+gh+30,col,11.5,'center');
+  lb(c,g.yL||'y',padL-40,padT+10,col,11.5,'center');
   // Legend (2026-12-16): the series colour is fixed per experiment in
   // the catalogue; name it (and every marker) so colour is never the
   // only encoding. Offset left of the bench action column.
@@ -133,8 +133,8 @@ function renderCurveChart(){
     grid:{left:64,right:24,top:32,bottom:44},
     legend:{data:legendData,top:4,right:16,textStyle:{color:'#dbe7f3',fontSize:11},itemWidth:18,itemHeight:10,backgroundColor:'rgba(10,22,38,.85)',borderColor:'rgba(120,160,220,.35)',borderWidth:1,borderRadius:7,padding:[5,9]},
     tooltip:{trigger:'axis',backgroundColor:'#0a1626',borderColor:'#2b465d',textStyle:{color:'#dbe7f3',fontSize:11},formatter:function(ps){var list=Array.isArray(ps)?ps:[ps];var p=null;for(var i=0;i<list.length;i++){if(list[i]&&list[i].seriesIndex===1){p=list[i];break;}}if(!p)p=list[0];if(!p||!Array.isArray(p.value)||p.value[1]===null||p.value[1]===undefined)return '无有效值';return (g.xL||'x')+'：'+F(p.value[0],3)+'<br/>'+(g.yL||'y')+'：'+F(p.value[1],4);}},
-    xAxis:{type:'value',min:g.xR[0],max:g.xR[1],splitNumber:g.xT||8,name:g.xL||'x',nameLocation:'middle',nameGap:30,nameTextStyle:{color:'#22d3ee',fontSize:11.5},axisLabel:{color:'#5a6d87',fontSize:10,formatter:function(v){return F(v,1);}},axisLine:{lineStyle:{color:'rgba(34,211,238,.5)'}},splitLine:{lineStyle:{color:'rgba(120,160,220,.07)'}}},
-    yAxis:{type:'value',min:g.yR[0],max:g.yR[1],splitNumber:g.yT||6,name:g.yL||'y',nameTextStyle:{color:'#22d3ee',fontSize:11.5},axisLabel:{color:'#5a6d87',fontSize:10,formatter:function(v){return F(v,1);}},axisLine:{show:false},splitLine:{lineStyle:{color:'rgba(120,160,220,.07)'}}},
+    xAxis:{type:'value',min:g.xR[0],max:g.xR[1],splitNumber:g.xT||8,name:g.xL||'x',nameLocation:'middle',nameGap:30,nameTextStyle:{color:col,fontSize:11.5},axisLabel:{color:'#5a6d87',fontSize:10,formatter:function(v){return F(v,1);}},axisLine:{lineStyle:{color:col,opacity:0.5}},splitLine:{lineStyle:{color:'rgba(120,160,220,.07)'}}},
+    yAxis:{type:'value',min:g.yR[0],max:g.yR[1],splitNumber:g.yT||6,name:g.yL||'y',nameTextStyle:{color:col,fontSize:11.5},axisLabel:{color:'#5a6d87',fontSize:10,formatter:function(v){return F(v,1);}},axisLine:{show:false},splitLine:{lineStyle:{color:'rgba(120,160,220,.07)'}}},
     series:series
   },{notMerge:true});
   curveChartSig=sig;

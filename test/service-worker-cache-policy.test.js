@@ -56,3 +56,33 @@ test('runtime static allowlist accepts PNG icons', () => {
   // without '.png' would keep precached PNGs unreachable at runtime.
   assert.match(worker, /STATIC_ASSET_PATH = \/[^/]*png[^/]*\//);
 });
+
+test('precache covers every shell asset and the domain module graph', async () => {
+  // Regression guard (2026-12-16 deep check): legacy-app dynamically
+  // imports src/domain/index.js, which re-exports the archive-comparison
+  // and uncertainty modules. None of the three was precached, so a
+  // first offline install died with "科学计算核心加载失败" even though
+  // every shell asset was cached. The fetch handler matches static
+  // assets with ignoreSearch, so coverage is by path, not exact ?v= key.
+  const precacheBlock = worker.match(/const PRECACHE = \[([\s\S]*?)\];/);
+  const precachedPaths = new Set(
+    [...precacheBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1].split('?')[0]),
+  );
+  for (const page of ['index.html', 'primary-zone.html']) {
+    const html = await readFile(new URL(`../${page}`, import.meta.url), 'utf8');
+    const refs = [...html.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map((m) => m[1]);
+    assert.ok(refs.length > 0, `${page} must reference shell assets`);
+    for (const ref of refs) {
+      const path = ref.split('?')[0].split('#')[0];
+      assert.ok(precachedPaths.has(path), `${page} asset ${ref} must be precached by path`);
+    }
+  }
+  for (const mod of [
+    './src/domain/index.js',
+    './src/domain/experiment-archive-comparison.js',
+    './src/domain/uncertainty.js',
+    './src/domain/parameter-unit-review.js',
+  ]) {
+    assert.ok(precachedPaths.has(mod), `domain module ${mod} must be precached for offline first install`);
+  }
+});

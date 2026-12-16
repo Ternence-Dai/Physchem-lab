@@ -86,6 +86,9 @@ test('each channel resolves to a real curve model and samples 301 points from th
     assert.equal(option.series[1].lineStyle.color, panelApi.channelColor(ch.n), 'series colour must be the fixed channel colour: ' + ch.id);
     assert.equal(option.legend.data[0].name, option.series[1].name, 'legend must name the series: ' + ch.id);
     assert.equal(option.legend.data[0].itemStyle.color, panelApi.channelColor(ch.n), 'legend swatch must match the channel colour: ' + ch.id);
+    assert.equal(option.xAxis.nameTextStyle.color, panelApi.channelColor(ch.n), 'x axis name must carry the channel colour: ' + ch.id);
+    assert.equal(option.yAxis.nameTextStyle.color, panelApi.channelColor(ch.n), 'y axis name must carry the channel colour: ' + ch.id);
+    assert.equal(option.xAxis.axisLine.lineStyle.color, panelApi.channelColor(ch.n), 'x axis line must carry the channel colour: ' + ch.id);
     if (model.curve.mk && model.curve.mk.length) {
       assert.ok(option.series[1].markPoint, 'models with markers must show them: ' + ch.id);
     } else {
