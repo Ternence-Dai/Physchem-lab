@@ -77,13 +77,15 @@ test('each channel resolves to a real curve model and samples 301 points from th
     const data = curveSeriesData(model.curve, params, 0);
     assert.equal(data.length, 301, 'channel must sample 301 points: ' + ch.id);
     assert.ok(data.every((pt) => pt.length === 2), 'sampled points must be [x, y] pairs: ' + ch.id);
-    const option = panelApi.buildChannelOption(model, data);
+    const option = panelApi.buildChannelOption(model, data, ch.n);
     assert.equal(option.series[1].data.length, 301, 'chart series must carry all sampled points: ' + ch.id);
     assert.equal(option.xAxis.min, model.curve.xR[0], 'x axis must start at the catalogue range: ' + ch.id);
     assert.equal(option.xAxis.max, model.curve.xR[1], 'x axis must end at the catalogue range: ' + ch.id);
     assert.equal(option.yAxis.min, model.curve.yR[0], 'y axis must start at the catalogue range: ' + ch.id);
     assert.equal(option.yAxis.max, model.curve.yR[1], 'y axis must end at the catalogue range: ' + ch.id);
-    assert.equal(option.series[1].lineStyle.color, model.curve.col, 'series colour must come from the catalogue: ' + ch.id);
+    assert.equal(option.series[1].lineStyle.color, panelApi.channelColor(ch.n), 'series colour must be the fixed channel colour: ' + ch.id);
+    assert.equal(option.legend.data[0].name, option.series[1].name, 'legend must name the series: ' + ch.id);
+    assert.equal(option.legend.data[0].itemStyle.color, panelApi.channelColor(ch.n), 'legend swatch must match the channel colour: ' + ch.id);
     if (model.curve.mk && model.curve.mk.length) {
       assert.ok(option.series[1].markPoint, 'models with markers must show them: ' + ch.id);
     } else {
@@ -183,7 +185,7 @@ test('panels are wired into the page, the offline shell, and nothing else', () =
   const surfaceTag = indexHtml.indexOf('assets/js/blackbody-surface.js');
   assert.ok(catalogueTag !== -1 && panelTag > catalogueTag && surfaceTag > catalogueTag,
     'the new panel scripts must load after the experiment catalogue');
-  assert.ok(indexHtml.includes('assets/css/multichannel-panel.css?v=20261211-multichannel-v1'),
+  assert.ok(indexHtml.includes('assets/css/multichannel-panel.css?v=20261216-channel-legend-v1'),
     'page must load the multichannel stylesheet');
   for (const file of ['./assets/js/multichannel-panel.js', './assets/js/blackbody-surface.js', './assets/css/multichannel-panel.css']) {
     assert.ok(serviceWorker.includes("'" + file + "'"), 'service worker must precache ' + file);
@@ -197,4 +199,18 @@ test('new files use no CDN and no remote dependency', () => {
     assert.doesNotMatch(source, /https?:\/\//, name + ' must not reference any CDN or remote URL');
   }
   assert.ok(!surfaceSource.includes('echarts-gl'), 'surface must not depend on echarts-gl');
+});
+
+test('channel palette is fixed, distinct and legend-carried', () => {
+  const colors = panelApi.CHANNELS.map((ch) => panelApi.channelColor(ch.n));
+  assert.equal(new Set(colors).size, 4, 'four channels must be four colours');
+  assert.deepEqual([...panelApi.CHANNEL_COLORS],
+    ['#22d3ee', '#f472b6', '#fbbf24', '#34d399']);
+  // The catalogue collision this fixes: ch12 and o12 share #22d3ee.
+  const ch12 = runtimeModels.find((m) => m.id === 'ch12');
+  const o12 = runtimeModels.find((m) => m.id === 'o12');
+  assert.equal(ch12.curve.col, o12.curve.col,
+    'catalogue colours collide for channels 2 and 3 (documented)');
+  assert.notEqual(panelApi.channelColor(2), panelApi.channelColor(3),
+    'channel colours must not collide');
 });

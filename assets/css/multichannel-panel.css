@@ -180,3 +180,17 @@
     flex-wrap: wrap;
   }
 }
+
+/* Fixed channel colour chip (2026-12-16): header swatch matches the
+   channel palette used by the curve and its legend. */
+.mc-channel { border-top: 3px solid var(--mc-color, #2b465d); }
+.mc-channel__head h4::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--mc-color, #2b465d);
+  vertical-align: -1px;
+}

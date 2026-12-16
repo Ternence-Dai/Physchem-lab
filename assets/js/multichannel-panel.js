@@ -24,6 +24,18 @@
 
   var NON_QUALIFYING_IDS = ['pt1', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7', 'pt8', 'p4', 'p6', 'p8'];
 
+  // Fixed channel palette (2026-12-16): colour encodes the channel
+  // position, oscilloscope-style, and is identical on every visit.
+  // The catalogue colours cannot do this job here — ch12 and o12 are
+  // both #22d3ee in the catalogue, so channels 2 and 3 were
+  // indistinguishable. Single-experiment views keep the catalogue
+  // colour; the channel header chip and legend carry this palette.
+  var CHANNEL_COLORS = ['#22d3ee', '#f472b6', '#fbbf24', '#34d399'];
+
+  function channelColor(n) {
+    return CHANNEL_COLORS[(Number(n) - 1) % CHANNEL_COLORS.length] || CHANNEL_COLORS[0];
+  }
+
   function fmt(v, n) {
     n = (n === undefined) ? 2 : n;
     if (!isFinite(v)) return '—';
@@ -50,13 +62,15 @@
   // legacy-app.js (grid, axes, tooltip, glow + core line, markPoint), but
   // is a pure function of (model, sampled data) so Node tests can check it
   // without a browser or ECharts.
-  function buildChannelOption(model, data) {
+  function buildChannelOption(model, data, channelNumber) {
     var g = model.curve;
-    var col = g.col || '#a78bfa';
+    var col = channelNumber ? channelColor(channelNumber) : (g.col || '#a78bfa');
+    var seriesName = g.yL || g.name;
     var series = [
       { type: 'line', data: data, showSymbol: false, connectNulls: false, silent: true, z: 1, lineStyle: { color: col, width: 8, opacity: 0.25 } },
-      { type: 'line', data: data, showSymbol: false, connectNulls: false, z: 2, lineStyle: { color: col, width: 2.4 }, itemStyle: { color: col }, emphasis: { focus: 'series' } }
+      { name: seriesName, type: 'line', data: data, showSymbol: false, connectNulls: false, z: 2, lineStyle: { color: col, width: 2.4 }, itemStyle: { color: col }, emphasis: { focus: 'series' } }
     ];
+    var legendData = [{ name: seriesName, icon: 'roundRect', itemStyle: { color: col } }];
     if (g.mk && g.mk.length) {
       var params = defaultParams(model);
       var pts = [];
@@ -65,19 +79,29 @@
         var myValue = g.fn(params, markerX, 0);
         if (!Number.isFinite(markerX) || !Number.isFinite(myValue)) return;
         pts.push({ coord: [markerX, myValue], value: myValue, symbol: 'circle', symbolSize: 10, itemStyle: { color: mk.c || '#fbbf24' }, label: { show: true, formatter: mk.l || '', color: mk.c || '#fbbf24', fontSize: 11, position: 'top', fontFamily: 'Menlo,Consolas,monospace' } });
+        if (mk.l) {
+          series.push({ name: mk.l, type: 'scatter', data: [[markerX, myValue]], symbol: 'circle', symbolSize: 10, z: 3, itemStyle: { color: mk.c || '#fbbf24' }, label: { show: false }, tooltip: { show: false } });
+          legendData.push({ name: mk.l, icon: 'circle', itemStyle: { color: mk.c || '#fbbf24' } });
+        }
       });
       if (pts.length) series[1].markPoint = { data: pts };
     }
     return {
       animation: false,
       textStyle: { fontFamily: 'Menlo,Consolas,monospace' },
-      grid: { left: 64, right: 24, top: 32, bottom: 44 },
+      grid: { left: 64, right: 24, top: 40, bottom: 44 },
+      legend: { data: legendData, top: 2, right: 12, textStyle: { color: '#dbe7f3', fontSize: 11 }, itemWidth: 18, itemHeight: 10, backgroundColor: 'rgba(10,22,38,.85)', borderColor: 'rgba(120,160,220,.35)', borderWidth: 1, borderRadius: 7, padding: [4, 8] },
       tooltip: {
         trigger: 'axis', backgroundColor: '#0a1626', borderColor: '#2b465d',
         textStyle: { color: '#dbe7f3', fontSize: 11 },
         formatter: function (ps) {
-          var p = Array.isArray(ps) ? ps[0] : ps;
-          if (!p || p.value[1] === null || p.value[1] === undefined) return '无有效值';
+          var list = Array.isArray(ps) ? ps : [ps];
+          var p = null;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].seriesIndex === 1) { p = list[i]; break; }
+          }
+          if (!p) p = list[0];
+          if (!p || !Array.isArray(p.value) || p.value[1] === null || p.value[1] === undefined) return '无有效值';
           return (g.xL || 'x') + '：' + fmt(p.value[0], 3) + '<br/>' + (g.yL || 'y') + '：' + fmt(p.value[1], 4);
         }
       },
@@ -111,7 +135,8 @@
     }
     var g = model.curve;
     if (nameEl) nameEl.textContent = '通道 ' + ch.n + ' · ' + g.name;
-    if (metaEl) metaEl.textContent = '来源 ' + g.id + ' · ' + (g.xL || 'x') + ' → ' + (g.yL || 'y') + ' · 301 点 · 来自 curveSeriesData';
+    if (card.style && card.style.setProperty) card.style.setProperty('--mc-color', channelColor(ch.n));
+    if (metaEl) metaEl.textContent = '来源 ' + g.id + ' · ' + (g.xL || 'x') + ' → ' + (g.yL || 'y') + ' · 301 点 · 来自 curveSeriesData · 通道色 ' + channelColor(ch.n);
     if (!window.echarts) {
       if (chartEl) chartEl.textContent = '图表库未加载，曲线暂不可用。';
       if (typeof console !== 'undefined' && console.warn) console.warn('[multichannel] ECharts not loaded; channel ' + ch.id + ' skipped');
@@ -129,7 +154,7 @@
       return false;
     }
     var chart = window.echarts.init(chartEl);
-    chart.setOption(buildChannelOption(model, data), { notMerge: true });
+    chart.setOption(buildChannelOption(model, data, ch.n), { notMerge: true });
     charts.push(chart);
     rendered[ch.id] = true;
     return true;
@@ -177,6 +202,8 @@
 
   var api = {
     CHANNELS: CHANNELS,
+    CHANNEL_COLORS: CHANNEL_COLORS,
+    channelColor: channelColor,
     NON_QUALIFYING_IDS: NON_QUALIFYING_IDS,
     findModel: findModel,
     defaultParams: defaultParams,

@@ -13,16 +13,16 @@ const js = read('assets/js/physchem-bench-identity-v1.js');
 const worker = read('service-worker.js');
 const verify = read('scripts/verify.cjs');
 
-assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261215-bench-identity-v1'),
+assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261216-bench-deep-v2'),
   'bench identity stylesheet must load versioned');
 assert.match(html, /physchem-bench-identity-v1\.css[^"']*["'][^>]*>\s*<\/head>/s,
   'bench identity layer must be the final stylesheet');
-assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261215-bench-identity-v1'),
+assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'),
   'bench identity script must load versioned');
-assert.ok(worker.includes("const CACHE = 'physchem-v13'"),
-  'service worker cache must be bumped to physchem-v13');
-assert.ok(worker.includes('./assets/css/physchem-bench-identity-v1.css?v=20261215-bench-identity-v1') &&
-  worker.includes('./assets/js/physchem-bench-identity-v1.js?v=20261215-bench-identity-v1'),
+assert.ok(worker.includes("const CACHE = 'physchem-v14'"),
+  'service worker cache must be bumped to physchem-v14');
+assert.ok(worker.includes('./assets/css/physchem-bench-identity-v1.css?v=20261216-bench-deep-v2') &&
+  worker.includes('./assets/js/physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'),
   'offline shell must precache the bench identity assets');
 assert.ok(verify.includes("'validate-bench-identity.cjs'"),
   'bench identity validator must be wired into verify');
@@ -44,5 +44,24 @@ assert.ok(css.includes('prefers-reduced-motion:reduce'),
   'bench shell must respect reduced motion');
 assert.ok(css.includes('visibility:hidden') && css.includes('pc-notebook-open'),
   'notebook slide-over must be hidden (not just off-screen) when closed');
+
+// 2026-12-16 bench deepening: step guide, right action column and
+// apparatus strip must stay wired, and the action column must proxy
+// the existing header controls instead of owning experiment state.
+for (const token of ['pc-steps', 'pc-actions', 'pc-apparatus', 'stepState',
+  'ACTION_DEFS', 'STEP_DEFS', '记录观察', '选实验', '调变量', '观察曲线与读数',
+  '记录与存档']) {
+  assert.ok(js.includes(token) || css.includes(token), 'bench deepening token missing: ' + token);
+}
+for (const proxy of ["proxy: 'bp'", "proxy: 'br2'", "proxy: 'bs'", "proxy: 'bd'"]) {
+  assert.ok(js.includes(proxy), 'action column must proxy existing control: ' + proxy);
+}
+assert.ok(js.includes('button.disabled = view !== \'experiment\''),
+  'rail dock/notebook must be honestly disabled in the overview');
+assert.ok(css.includes('.pc-actions{') && css.includes('position:absolute'),
+  'action column must sit on the bench face');
+assert.ok(worker.includes('./assets/js/legacy-app.js?v=20261216-bench-deep-v1') &&
+  worker.includes('./assets/js/multichannel-panel.js?v=20261216-channel-legend-v1'),
+  'offline shell must precache the versioned deepening assets');
 
 console.log('PhysChem bench identity shell checks passed.');

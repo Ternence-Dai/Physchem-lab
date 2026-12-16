@@ -33,10 +33,10 @@ test('rail exposes rack, bench, dock and notebook in order', () => {
   assert.equal(api.nextToggleState(false), true);
 });
 
-test('shell is wired, cached at v13 and keeps the simulation label', () => {
-  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261215-bench-identity-v1'));
-  assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261215-bench-identity-v1'));
-  assert.ok(worker.includes("const CACHE = 'physchem-v13'"));
+test('shell is wired, cached at v14 and keeps the simulation label', () => {
+  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261216-bench-deep-v2'));
+  assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'));
+  assert.ok(worker.includes("const CACHE = 'physchem-v14'"));
   assert.ok(source.includes('模型模拟 · 非实测数据'));
   assert.ok(html.includes('模型模拟 · 非实测数据'), 'existing disclaimer labels stay');
 });
@@ -46,4 +46,29 @@ test('bench CSS never restyles the overview-only sections', () => {
   assert.ok(css.includes('pc-rack-collapsed') && css.includes('pc-notebook-open'));
   assert.ok(/@media\(max-width:760px\)[\s\S]*translateY\(105%\)/.test(css),
     'narrow screens turn the rack into a bottom drawer');
+});
+
+test('stepState walks pick -> adjust -> observe -> record', () => {
+  const api = loadApi();
+  assert.equal(api.stepState('overview', false, false), 1);
+  assert.equal(api.stepState('overview', true, true), 1);
+  assert.equal(api.stepState('experiment', false, false), 2);
+  assert.equal(api.stepState('experiment', true, false), 3);
+  assert.equal(api.stepState('experiment', true, true), 4);
+  assert.equal(api.STEP_DEFS.map(s => s.label).join(','),
+    '选实验,调变量,观察曲线与读数,记录与存档');
+});
+
+test('action column proxies existing header controls, owns no state', () => {
+  const api = loadApi();
+  assert.equal(api.ACTION_DEFS.map(a => a.id).join(','),
+    'pause,reset,record,save,archive');
+  assert.equal(api.ACTION_DEFS.map(a => a.proxy).join(','),
+    'bp,br2,,bs,bd');
+  assert.ok(source.includes('target.click()'),
+    'actions must click the existing controls');
+  assert.ok(source.includes("button.disabled = view !== 'experiment'"),
+    'overview must disable dock/notebook instead of dead clicks');
+  assert.ok(css.includes('.pc-actions') && css.includes('.pc-steps') &&
+    css.includes('.pc-apparatus'), 'deepening layers must be styled');
 });

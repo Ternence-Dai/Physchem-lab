@@ -62,6 +62,29 @@ function drawCurve(c,W,H,p,st,g){
   }}
   lb(c,g.xL||'x',padL+gw/2,padT+gh+30,'#22d3ee',11.5,'center');
   lb(c,g.yL||'y',padL-40,padT+10,'#22d3ee',11.5,'center');
+  // Legend (2026-12-16): the series colour is fixed per experiment in
+  // the catalogue; name it (and every marker) so colour is never the
+  // only encoding. Offset left of the bench action column.
+  var legendItems=[{label:g.yL||'y',color:col,line:true}];
+  if(g.mk)for(var li=0;li<g.mk.length;li++){
+    if(g.mk[li].l)legendItems.push({label:g.mk[li].l,color:g.mk[li].c||'#fbbf24',line:false});
+  }
+  c.save();c.font='11px Menlo,Consolas,monospace';
+  var legendW=0;
+  for(var lj=0;lj<legendItems.length;lj++)legendW=Math.max(legendW,c.measureText(legendItems[lj].label).width);
+  legendW+=44;
+  var legendX=W-128-legendW,legendY=padT+6,legendH=legendItems.length*18+10;
+  if(legendX>padL+40){
+    c.fillStyle='rgba(10,22,38,.85)';rr(c,legendX,legendY,legendW,legendH,7);c.fill();
+    c.strokeStyle='rgba(120,160,220,.35)';c.lineWidth=1;rr(c,legendX,legendY,legendW,legendH,7);c.stroke();
+    for(var lk=0;lk<legendItems.length;lk++){
+      var ly=legendY+14+lk*18,item=legendItems[lk];
+      if(item.line){c.strokeStyle=item.color;c.lineWidth=2.4;c.beginPath();c.moveTo(legendX+9,ly);c.lineTo(legendX+27,ly);c.stroke();}
+      else{c.fillStyle=item.color;c.beginPath();c.arc(legendX+18,ly,4.5,0,7);c.fill();}
+      lb(c,item.label,legendX+34,ly,'#dbe7f3',11);
+    }
+  }
+  c.restore();
 }
 /* ============ 曲线类实验的 ECharts 渲染（6.1.0，本地 vendor 文件，零 CDN）============
  * 只替换渲染层：点列来自 curveSeriesData，与 canvas 回退完全同源；坐标范围、
@@ -83,16 +106,24 @@ function renderCurveChart(){
   if(sig===curveChartSig)return true;
   var col=g.col||'#a78bfa';
   var data=curveSeriesData(g,P,ST.t||0);
+  var seriesName=g.yL||cur.name;
   var series=[
     {type:'line',data:data,showSymbol:false,connectNulls:false,silent:true,z:1,lineStyle:{color:col,width:8,opacity:0.25}},
-    {type:'line',data:data,showSymbol:false,connectNulls:false,z:2,lineStyle:{color:col,width:2.4},itemStyle:{color:col},emphasis:{focus:'series'}}
+    {name:seriesName,type:'line',data:data,showSymbol:false,connectNulls:false,z:2,lineStyle:{color:col,width:2.4},itemStyle:{color:col},emphasis:{focus:'series'}}
   ];
+  var legendData=[{name:seriesName,icon:'roundRect',itemStyle:{color:col}}];
   if(g.mk&&g.mk.length){
     var pts=[];
     for(var m=0;m<g.mk.length;m++){
       var mk=g.mk[m],markerX=typeof mk.x==='function'?mk.x(P):mk.x,myValue=g.fn(P,markerX,ST.t||0);
       if(!Number.isFinite(markerX)||!Number.isFinite(myValue))continue;
       pts.push({coord:[markerX,myValue],value:myValue,symbol:'circle',symbolSize:10,itemStyle:{color:mk.c||'#fbbf24'},label:{show:true,formatter:mk.l||'',color:mk.c||'#fbbf24',fontSize:11,position:'top',fontFamily:'Menlo,Consolas,monospace'}});
+      if(mk.l){
+        // Legend proxy for the marker: same point, same fixed colour,
+        // named so the legend can carry it (markPoint has no legend).
+        series.push({name:mk.l,type:'scatter',data:[[markerX,myValue]],symbol:'circle',symbolSize:10,z:3,itemStyle:{color:mk.c||'#fbbf24'},label:{show:false},tooltip:{show:false}});
+        legendData.push({name:mk.l,icon:'circle',itemStyle:{color:mk.c||'#fbbf24'}});
+      }
     }
     if(pts.length)series[1].markPoint={data:pts};
   }
@@ -100,7 +131,8 @@ function renderCurveChart(){
     animation:false,
     textStyle:{fontFamily:'Menlo,Consolas,monospace'},
     grid:{left:64,right:24,top:32,bottom:44},
-    tooltip:{trigger:'axis',backgroundColor:'#0a1626',borderColor:'#2b465d',textStyle:{color:'#dbe7f3',fontSize:11},formatter:function(ps){var p=Array.isArray(ps)?ps[0]:ps;if(!p||p.value[1]===null||p.value[1]===undefined)return '无有效值';return (g.xL||'x')+'：'+F(p.value[0],3)+'<br/>'+(g.yL||'y')+'：'+F(p.value[1],4);}},
+    legend:{data:legendData,top:4,right:16,textStyle:{color:'#dbe7f3',fontSize:11},itemWidth:18,itemHeight:10,backgroundColor:'rgba(10,22,38,.85)',borderColor:'rgba(120,160,220,.35)',borderWidth:1,borderRadius:7,padding:[5,9]},
+    tooltip:{trigger:'axis',backgroundColor:'#0a1626',borderColor:'#2b465d',textStyle:{color:'#dbe7f3',fontSize:11},formatter:function(ps){var list=Array.isArray(ps)?ps:[ps];var p=null;for(var i=0;i<list.length;i++){if(list[i]&&list[i].seriesIndex===1){p=list[i];break;}}if(!p)p=list[0];if(!p||!Array.isArray(p.value)||p.value[1]===null||p.value[1]===undefined)return '无有效值';return (g.xL||'x')+'：'+F(p.value[0],3)+'<br/>'+(g.yL||'y')+'：'+F(p.value[1],4);}},
     xAxis:{type:'value',min:g.xR[0],max:g.xR[1],splitNumber:g.xT||8,name:g.xL||'x',nameLocation:'middle',nameGap:30,nameTextStyle:{color:'#22d3ee',fontSize:11.5},axisLabel:{color:'#5a6d87',fontSize:10,formatter:function(v){return F(v,1);}},axisLine:{lineStyle:{color:'rgba(34,211,238,.5)'}},splitLine:{lineStyle:{color:'rgba(120,160,220,.07)'}}},
     yAxis:{type:'value',min:g.yR[0],max:g.yR[1],splitNumber:g.yT||6,name:g.yL||'y',nameTextStyle:{color:'#22d3ee',fontSize:11.5},axisLabel:{color:'#5a6d87',fontSize:10,formatter:function(v){return F(v,1);}},axisLine:{show:false},splitLine:{lineStyle:{color:'rgba(120,160,220,.07)'}}},
     series:series
@@ -769,7 +801,19 @@ function renderList(){
     if(ok)list.push(e);
   }
   E('cnt').textContent=String(list.length);
-  if(!list.length){box.innerHTML='<div style="color:#5a6d87;font-size:12px;padding:16px;text-align:center">未找到匹配的实验</div>';return;}
+  if(!list.length){
+    box.innerHTML='<div class="pc-empty" style="color:#9fb0bf;font-size:13px;padding:18px 14px;text-align:center;line-height:1.7">未找到匹配的实验<br><span style="color:#5a6d87;font-size:12px">换个关键词，或清除检索与分类筛选后从全部 '+EXP.length+' 个实验里选。</span><br><button type="button" id="pcClearSearch" style="margin-top:10px;padding:8px 14px;border:1px solid rgba(57,213,232,.55);border-radius:8px;background:#16202e;color:#bfe9f2;font:inherit;font-size:13px;font-weight:700;cursor:pointer">清除检索与筛选</button></div>';
+    var clearBtn=E('pcClearSearch');
+    if(clearBtn)clearBtn.onclick=function(){
+      sQ='';fCat='全部';
+      var searchInput=E('search');if(searchInput)searchInput.value='';
+      var filterBtns=document.querySelectorAll('.fl button');
+      for(var fi=0;fi<filterBtns.length;fi++)filterBtns[fi].className=filterBtns[fi].getAttribute('data-c')==='全部'?'on':'';
+      renderList();
+      if(searchInput)searchInput.focus();
+    };
+    return;
+  }
   for(var j=0;j<list.length;j++){
     var ex=list[j];var item=document.createElement('div');
     item.setAttribute('role','listitem');
@@ -1498,7 +1542,11 @@ function renderD(){
     });
   }
   if(!saves.length){
-    b.innerHTML='<div class="ep">暂无存档记录<br>点击「💾 存档」保存当前实验参数</div>';
+    b.innerHTML='<div class="ep">暂无存档记录<br>'+(cur
+      ?'把当前实验的参数、读数与观察备注存成第一份档案。<br><button type="button" id="pcArchiveFirstSave" style="margin-top:10px;padding:8px 14px;border:1px solid rgba(245,185,66,.6);border-radius:8px;background:#2a2110;color:#ffd98a;font:inherit;font-size:13px;font-weight:700;cursor:pointer">💾 保存当前实验</button>'
+      :'先从实验架选一个实验，调好变量后再存档。')+'</div>';
+    var firstSave=E('pcArchiveFirstSave');
+    if(firstSave)firstSave.onclick=function(){var bs=E('bs');if(bs)bs.click();};
     renderArchiveComparison();return;
   }
   b.innerHTML='';for(var i=0;i<saves.length;i++){var s=saves[i];
