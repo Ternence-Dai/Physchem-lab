@@ -146,7 +146,7 @@ test('overview CSS allows inline hiding of experiment panels and cache versions 
   assert.ok(layoutRule.includes('display:grid;'));
   assert.equal(layoutRule.includes('display:grid!important'), false);
   assert.ok(indexHtml.includes('instrument-workbench-v3.css?v=20261214-overview-scope-v1'));
-  assert.ok(serviceWorker.includes("const CACHE = 'physchem-v13'"));
+  assert.ok(serviceWorker.includes("const CACHE = 'physchem-v14'"));
   assert.ok(serviceWorker.includes('./assets/css/instrument-workbench-v3.css?v=20261214-overview-scope-v1'));
 });
 

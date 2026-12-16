@@ -8,11 +8,22 @@
  *
  * Shell only: this module never touches experiment definitions, model
  * code, archives or the overview scope. It only reads the inline
- * display state that syncHomeSections already sets (four-channel panel
- * and blackbody surface stay overview-only, surface also on o4) to
- * label the current view, and toggles body classes for the drawers.
- * PhET (GPL), myPhysicsLab (Apache-2.0) and Concord Lab informed the
- * layout idea only; no code or content is taken from them.
+ * display state that syncHomeSections already sets (overview-only
+ * sections stay overview-only, the surface also on o4) to label the
+ * current view, and toggles body classes for the drawers.
+ *
+ * 2026-12-16 bench deepening (3D virtual bench reference, structure
+ * only): a step-guide strip with arrows above the bench, a right-side
+ * action button column on the bench face (pause / reset / record /
+ * save / archive — every button proxies the existing header control,
+ * so there is still exactly one experiment state), a left apparatus
+ * readout strip fed by real DOM values (simulation status, variable
+ * count, archive count; missing values read 未记录）, and rail buttons
+ * that are honestly disabled in the overview instead of silently
+ * doing nothing. PhET (GPL-3.0), myPhysicsLab (Apache-2.0), Concord
+ * Lab (MIT) and Falstad CircuitJS (GPL-2.0) informed the layout idea
+ * only; no code or content is taken from them (see
+ * docs/OPEN_SOURCE_BENCHMARKS.md, 2026-12-16 verification).
  */
 (function (global) {
   'use strict';
@@ -30,6 +41,36 @@
   function nextToggleState(pressed) {
     return !pressed;
   }
+
+  // Pure: which step of the bench workflow is current. Overview is
+  // step 1 (pick an experiment); an experiment view starts at step 2
+  // (adjust variables), moves to step 3 (observe curve/readouts) once
+  // a variable has actually been touched, and to step 4 (record /
+  // archive) once a note is written or a save is requested.
+  function stepState(view, interacted, recorded) {
+    if (view !== 'experiment') return 1;
+    if (recorded) return 4;
+    if (interacted) return 3;
+    return 2;
+  }
+
+  var STEP_DEFS = [
+    { n: 1, label: '选实验', hint: '实验架目录' },
+    { n: 2, label: '调变量', hint: '仪器坞控制台' },
+    { n: 3, label: '观察曲线与读数', hint: '台面主屏' },
+    { n: 4, label: '记录与存档', hint: '笔记本 / 档案' }
+  ];
+
+  // Right-side action column on the bench face. Each action proxies an
+  // existing header control by id (notebook proxies the rail toggle),
+  // so no second experiment state is introduced.
+  var ACTION_DEFS = [
+    { id: 'pause', label: '暂停', code: 'PAUSE', proxy: 'bp' },
+    { id: 'reset', label: '重置', code: 'RESET', proxy: 'br2' },
+    { id: 'record', label: '记录观察', code: 'NOTE', proxy: null },
+    { id: 'save', label: '存档', code: 'SAVE', proxy: 'bs' },
+    { id: 'archive', label: '档案', code: 'FILES', proxy: 'bd' }
+  ];
 
   var RAIL_ACTIONS = [
     { id: 'rack', label: '实验架', code: 'RACK' },
@@ -76,6 +117,63 @@
     return rail;
   }
 
+  function buildStepGuide(doc) {
+    var guide = doc.createElement('nav');
+    guide.id = 'pcStepGuide';
+    guide.className = 'pc-steps';
+    guide.setAttribute('aria-label', '实验台步骤引导');
+    STEP_DEFS.forEach(function (step, index) {
+      if (index > 0) {
+        var arrow = doc.createElement('span');
+        arrow.className = 'pc-steps__arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+        guide.appendChild(arrow);
+      }
+      var item = doc.createElement('span');
+      item.className = 'pc-steps__item';
+      item.setAttribute('data-pc-step', String(step.n));
+      item.innerHTML = '<b>' + step.n + '</b><span>' + step.label +
+        '</span><small>' + step.hint + '</small>';
+      guide.appendChild(item);
+    });
+    var tag = doc.createElement('span');
+    tag.className = 'pc-steps__tag';
+    tag.textContent = '模型模拟 · 非实测数据';
+    guide.appendChild(tag);
+    return guide;
+  }
+
+  function buildActionColumn(doc) {
+    var column = doc.createElement('div');
+    column.id = 'pcActionColumn';
+    column.className = 'pc-actions';
+    column.setAttribute('aria-label', '台面动作');
+    ACTION_DEFS.forEach(function (action) {
+      var button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'pc-actions__btn';
+      button.id = 'pcAction-' + action.id;
+      button.setAttribute('data-pc-action-btn', action.id);
+      button.innerHTML = '<span>' + action.label + '</span><small>' +
+        action.code + '</small>';
+      column.appendChild(button);
+    });
+    return column;
+  }
+
+  function buildApparatusStrip(doc) {
+    var strip = doc.createElement('div');
+    strip.id = 'pcApparatus';
+    strip.className = 'pc-apparatus';
+    strip.setAttribute('aria-label', '台面仪器读数');
+    strip.innerHTML =
+      '<span class="pc-apparatus__item"><small>主屏</small><b id="pcAppStatus">未记录</b></span>' +
+      '<span class="pc-apparatus__item"><small>可调变量</small><b id="pcAppParams">未记录</b></span>' +
+      '<span class="pc-apparatus__item"><small>实验档案</small><b id="pcAppArchive">未记录</b></span>';
+    return strip;
+  }
+
   function init(doc) {
     if (!doc || !doc.body || doc.getElementById(RAIL_ID)) return null;
     var body = doc.body;
@@ -87,6 +185,17 @@
     var rail = buildRail(doc);
     body.insertBefore(rail, body.firstChild);
     body.classList.add('pc-bench');
+
+    var bench = doc.getElementById('sw');
+    var guide = buildStepGuide(doc);
+    if (bench && bench.parentNode) bench.parentNode.insertBefore(guide, bench);
+    if (bench) {
+      bench.appendChild(buildActionColumn(doc));
+      bench.appendChild(buildApparatusStrip(doc));
+    }
+    var interacted = false;
+    var recorded = false;
+    var lastTitle = '';
 
     var narrow = typeof global.matchMedia === 'function' &&
       global.matchMedia('(max-width: 760px)').matches;
@@ -113,6 +222,57 @@
         titleEl.textContent = text || '未记录';
       }
       if (view === 'overview') body.classList.remove('pc-notebook-open');
+      // Honest rail state: dock and notebook only exist in an
+      // experiment view, so disable them in the overview instead of
+      // letting clicks silently do nothing.
+      ['dock', 'notebook'].forEach(function (id) {
+        var button = doc.getElementById('pcRail-' + id);
+        if (!button) return;
+        button.disabled = view !== 'experiment';
+        button.title = view !== 'experiment'
+          ? '先从实验架选一个实验，再使用' + (id === 'dock' ? '仪器坞' : '笔记本')
+          : '';
+      });
+      var titleNow = title && title.textContent ? title.textContent.trim() : '';
+      if (titleNow !== lastTitle) {
+        lastTitle = titleNow;
+        interacted = false;
+        recorded = false;
+      }
+      var step = stepState(view, interacted, recorded);
+      var items = guide.querySelectorAll('[data-pc-step]');
+      items.forEach(function (item) {
+        var n = Number(item.getAttribute('data-pc-step'));
+        item.classList.toggle('is-current', n === step);
+        item.classList.toggle('is-done', n < step);
+        if (n === step) item.setAttribute('aria-current', 'step');
+        else item.removeAttribute('aria-current');
+      });
+      var statusEl = doc.getElementById('simulationStatus');
+      var appStatus = doc.getElementById('pcAppStatus');
+      if (appStatus) {
+        appStatus.textContent = statusEl && statusEl.textContent.trim()
+          ? statusEl.textContent.trim() : '未记录';
+      }
+      var paramBox = doc.getElementById('pb');
+      var appParams = doc.getElementById('pcAppParams');
+      if (appParams) {
+        appParams.textContent = view === 'experiment' && paramBox
+          ? String(paramBox.querySelectorAll('input[type="range"]').length) + ' 个'
+          : '未记录';
+      }
+      var archiveEl = doc.getElementById('si');
+      var appArchive = doc.getElementById('pcAppArchive');
+      if (appArchive) {
+        var match = archiveEl && archiveEl.textContent.match(/存档[：:]\s*(\d+)/);
+        appArchive.textContent = match ? match[1] + ' 条' : '未记录';
+      }
+      var pauseBtn = doc.getElementById('pcAction-pause');
+      var headerPause = doc.getElementById('bp');
+      if (pauseBtn && headerPause) {
+        var label = pauseBtn.querySelector('span');
+        if (label) label.textContent = headerPause.textContent.includes('继续') ? '继续' : '暂停';
+      }
       syncPressed();
     }
 
@@ -126,8 +286,11 @@
         sidebar.classList.toggle('open', !collapsed);
       } else if (action === 'bench') {
         main.scrollTop = 0;
-        var bench = doc.getElementById('sw');
-        if (bench && bench.scrollIntoView) bench.scrollIntoView({ block: 'start' });
+        var benchEl = doc.getElementById('sw');
+        if (body.getAttribute('data-pc-view') === 'experiment' &&
+            benchEl && benchEl.scrollIntoView) {
+          benchEl.scrollIntoView({ block: 'start' });
+        }
       } else if (action === 'dock') {
         body.classList.toggle('pc-dock-closed');
       } else if (action === 'notebook') {
@@ -142,6 +305,40 @@
       syncPressed();
     });
 
+    if (bench) {
+      bench.addEventListener('click', function (event) {
+        var button = event.target.closest
+          ? event.target.closest('[data-pc-action-btn]') : null;
+        if (!button) return;
+        var def = null;
+        ACTION_DEFS.forEach(function (action) {
+          if (action.id === button.getAttribute('data-pc-action-btn')) def = action;
+        });
+        if (!def) return;
+        if (def.id === 'record') {
+          var railNotebook = doc.getElementById('pcRail-notebook');
+          if (railNotebook && !railNotebook.disabled) railNotebook.click();
+          return;
+        }
+        if (def.id === 'save') recorded = true;
+        var target = def.proxy && doc.getElementById(def.proxy);
+        if (target) target.click();
+        syncView();
+      });
+    }
+    var paramBoxEl = doc.getElementById('pb');
+    if (paramBoxEl) {
+      paramBoxEl.addEventListener('input', function () {
+        if (!interacted) { interacted = true; syncView(); }
+      });
+    }
+    var noteEl = doc.getElementById('experimentNote');
+    if (noteEl) {
+      noteEl.addEventListener('input', function () {
+        if (noteEl.value.trim() && !recorded) { recorded = true; syncView(); }
+      });
+    }
+
     doc.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
         body.classList.remove('pc-notebook-open');
@@ -154,6 +351,10 @@
       observer.observe(panels, { attributes: true, attributeFilter: ['style'] });
       var title = doc.getElementById('et');
       if (title) observer.observe(title, { childList: true, characterData: true, subtree: true });
+      ['simulationStatus', 'si', 'pb', 'bp'].forEach(function (id) {
+        var node = doc.getElementById(id);
+        if (node) observer.observe(node, { childList: true, characterData: true, subtree: true });
+      });
     }
     syncView();
     return rail;
@@ -161,9 +362,15 @@
 
   var api = {
     RAIL_ACTIONS: RAIL_ACTIONS,
+    STEP_DEFS: STEP_DEFS,
+    ACTION_DEFS: ACTION_DEFS,
     viewState: viewState,
+    stepState: stepState,
     nextToggleState: nextToggleState,
     buildRail: buildRail,
+    buildStepGuide: buildStepGuide,
+    buildActionColumn: buildActionColumn,
+    buildApparatusStrip: buildApparatusStrip,
     init: init
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

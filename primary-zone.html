@@ -32,7 +32,7 @@
   var demos = window.PRIMARY_DEMOS || [];
   var toc = document.getElementById('pzToc');
   var main = document.getElementById('pzMain');
-  if (!demos.length) { main.innerHTML = '<p class="pz-empty">演示数据加载失败，请稍后再试。</p>'; return; }
+  if (!demos.length) { main.innerHTML = '<p class="pz-empty">演示数据加载失败。第一步：点下面按钮重新加载；还不行就检查网络后再打开本页。<br><button type="button" onclick="location.reload()" style="margin-top:10px;padding:9px 16px;border:0;border-radius:9px;background:#15384c;color:#fff;font:inherit;font-weight:700;cursor:pointer">重新加载演示专区</button></p>'; return; }
   var tocHtml = '';
   themes.forEach(function (t) {
     var list = demos.filter(function (d) { return d.theme === t.key; });

@@ -96,7 +96,7 @@ const panelTag = pageHtml.indexOf('assets/js/multichannel-panel.js');
 const surfaceTag = pageHtml.indexOf('assets/js/blackbody-surface.js');
 assert.ok(catalogueTag !== -1 && panelTag > catalogueTag && surfaceTag > catalogueTag,
   'the new panel scripts must load after the experiment catalogue');
-assert.ok(pageHtml.includes('assets/css/multichannel-panel.css?v=20261211-multichannel-v1'),
+assert.ok(pageHtml.includes('assets/css/multichannel-panel.css?v=20261216-channel-legend-v1'),
   'page must load the multichannel stylesheet');
 
 // 6. Offline shell: the three new files must be precached (same cache
