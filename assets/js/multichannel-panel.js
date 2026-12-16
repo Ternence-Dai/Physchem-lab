@@ -105,8 +105,8 @@
           return (g.xL || 'x') + '：' + fmt(p.value[0], 3) + '<br/>' + (g.yL || 'y') + '：' + fmt(p.value[1], 4);
         }
       },
-      xAxis: { type: 'value', min: g.xR[0], max: g.xR[1], splitNumber: g.xT || 8, name: g.xL || 'x', nameLocation: 'middle', nameGap: 30, nameTextStyle: { color: '#22d3ee', fontSize: 11.5 }, axisLabel: { color: '#5a6d87', fontSize: 10, formatter: function (v) { return fmt(v, 1); } }, axisLine: { lineStyle: { color: 'rgba(34,211,238,.5)' } }, splitLine: { lineStyle: { color: 'rgba(120,160,220,.07)' } } },
-      yAxis: { type: 'value', min: g.yR[0], max: g.yR[1], splitNumber: g.yT || 6, name: g.yL || 'y', nameTextStyle: { color: '#22d3ee', fontSize: 11.5 }, axisLabel: { color: '#5a6d87', fontSize: 10, formatter: function (v) { return fmt(v, 1); } }, axisLine: { show: false }, splitLine: { lineStyle: { color: 'rgba(120,160,220,.07)' } } },
+      xAxis: { type: 'value', min: g.xR[0], max: g.xR[1], splitNumber: g.xT || 8, name: g.xL || 'x', nameLocation: 'middle', nameGap: 30, nameTextStyle: { color: col, fontSize: 11.5 }, axisLabel: { color: '#5a6d87', fontSize: 10, formatter: function (v) { return fmt(v, 1); } }, axisLine: { lineStyle: { color: col, opacity: 0.5 } }, splitLine: { lineStyle: { color: 'rgba(120,160,220,.07)' } } },
+      yAxis: { type: 'value', min: g.yR[0], max: g.yR[1], splitNumber: g.yT || 6, name: g.yL || 'y', nameTextStyle: { color: col, fontSize: 11.5 }, axisLabel: { color: '#5a6d87', fontSize: 10, formatter: function (v) { return fmt(v, 1); } }, axisLine: { show: false }, splitLine: { lineStyle: { color: 'rgba(120,160,220,.07)' } } },
       series: series
     };
   }

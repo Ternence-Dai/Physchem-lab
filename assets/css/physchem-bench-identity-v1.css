@@ -161,6 +161,13 @@ body[data-workspace="physchem"].pc-bench .lab-notebook textarea{
   background:#10141a;color:var(--pc-ink);border:1px solid #39424f;
   font-family:var(--pc-mono);
 }
+/* experiment-notebook-v9 paints #experimentNote white with an ID
+   selector, which outranks every class-level dark rule above; match
+   the ID here so the notebook input sits on the dark bench. */
+body[data-workspace="physchem"].pc-bench #experimentNote{
+  background:#10141a;color:var(--pc-ink);border-color:#39424f;
+}
+body[data-workspace="physchem"].pc-bench #experimentNote::placeholder{color:#7d8794}
 
 /* --- narrow screens: rack becomes a bottom drawer, dock stacks --- */
 @media(max-width:760px){
