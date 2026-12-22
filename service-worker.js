@@ -19,7 +19,7 @@ const PRECACHE = [
   './assets/css/experiment-notebook-v9.css',
   './assets/css/physchem-lab-workspace.css',
   './assets/css/physchem-control-room-v2.css',
-  './assets/css/instrument-workbench-v3.css?v=20261214-overview-scope-v1',
+  './assets/css/instrument-workbench-v3.css?v=20261222-layout-flow-v1',
   './assets/css/reference-platform-v4.css',
   './assets/css/nist-webbook-reference-v1.css',
   './assets/css/archive-comparison-v1.css',
