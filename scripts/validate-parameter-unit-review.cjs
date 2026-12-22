@@ -48,7 +48,7 @@ assert.ok(css.includes('.parameter-unit-review-note') &&
   'warning state must have control-panel and archive styling');
 assert.ok(worker.includes("const CACHE = 'physchem-v16'") &&
   worker.includes('./assets/css/parameter-unit-review.css?v=20261209-unit-review-v1') &&
-  worker.includes('./assets/css/instrument-workbench-v3.css?v=20261222-layout-flow-v1') &&
+  worker.includes('./assets/css/instrument-workbench-v3.css?v=20261222-layout-grid-v2') &&
   worker.includes('./src/domain/parameter-unit-review.js'),
   'offline shell must cache exact new assets under a new generation');
 
