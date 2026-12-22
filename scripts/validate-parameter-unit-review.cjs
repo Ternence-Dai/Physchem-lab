@@ -46,7 +46,7 @@ assert.ok(html.includes('parameter-unit-review.css?v=20261209-unit-review-v1') &
 assert.ok(css.includes('.parameter-unit-review-note') &&
   css.includes('.param-unit-review-badge') && css.includes('.w9-archive-unit-review'),
   'warning state must have control-panel and archive styling');
-assert.ok(worker.includes("const CACHE = 'physchem-v17'") &&
+assert.ok(worker.includes("const CACHE = 'physchem-v18'") &&
   worker.includes('./assets/css/parameter-unit-review.css?v=20261209-unit-review-v1') &&
   worker.includes('./assets/css/instrument-workbench-v3.css?v=20261222-layout-grid-v3') &&
   worker.includes('./src/domain/parameter-unit-review.js'),
