@@ -9,7 +9,7 @@
    owned by syncHomeSections inline display; this layer never sets
    display on those sections. */
 body[data-workspace="physchem"].pc-bench{
-  --pc-rail-h:46px;--pc-rack-w:294px;--pc-dock-w:376px;
+  --pc-rail-h:46px;--pc-rack-w:296px;--pc-dock-w:376px;
   --pc-graphite:#14171c;--pc-graphite-2:#1b1f26;--pc-graphite-3:#22272f;
   --pc-grid-line:rgba(120,160,190,.09);--pc-grid-line-strong:rgba(120,160,190,.16);
   --pc-amber:#f5b942;--pc-cyan:#39d5e8;--pc-ink:#e8eef4;--pc-dim:#9fb0bf;
