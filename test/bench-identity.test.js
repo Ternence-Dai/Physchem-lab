@@ -34,7 +34,7 @@ test('rail exposes rack, bench, dock and notebook in order', () => {
 });
 
 test('shell is wired, cached at v14 and keeps the simulation label', () => {
-  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261216-deep-check-v1'));
+  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261222-bench-rack-width-v1'));
   assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'));
   assert.ok(worker.includes("const CACHE = 'physchem-v18'"));
   assert.ok(source.includes('模型模拟 · 非实测数据'));
@@ -80,4 +80,10 @@ test('notebook textarea is dark on the bench despite the ID-level white rule', (
   // 2026-12-16).
   assert.match(css, /\.pc-bench #experimentNote\{\s*background:#10141a/);
   assert.match(css, /\.pc-bench #experimentNote::placeholder/);
+});
+
+
+test('bench rack width and main workspace share the same reference rail edge', () => {
+  assert.match(css, /--pc-rack-w:296px/);
+  assert.match(css, /#main-content/);
 });
