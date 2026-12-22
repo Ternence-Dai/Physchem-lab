@@ -285,3 +285,18 @@ body[data-workspace="physchem"] .pc-apparatus__item b{
   body[data-workspace="physchem"] .pc-actions__btn{min-height:38px;font-size:12px;padding:5px 4px}
   body[data-workspace="physchem"] .pc-apparatus{max-width:calc(100% - 104px);left:8px;bottom:8px}
 }
+
+
+/* The fixed desktop dock is a vertical stack. The workbench's legacy
+   .p1 min-height:100% belongs to the old inline layout and must not expand
+   the first dock row to the full viewport height. */
+@media(min-width:1181px){
+  body[data-workspace="physchem"].pc-bench .bt2 .p1,
+  body[data-workspace="physchem"].pc-bench .bt2 .p2,
+  body[data-workspace="physchem"].pc-bench .bt2 .p3{
+    min-height:0!important;
+    max-height:none!important;
+    height:auto!important;
+    align-self:start!important;
+  }
+}

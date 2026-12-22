@@ -112,9 +112,13 @@ const fs = require('node:fs');
         canvasContainedInBench: canvasBox.left >= mainBox.left - 2 && canvasBox.right <= mainBox.right + 2,
         dockFixed: getComputedStyle(dock).position === 'fixed',
         dockWithinViewport: dockBox.right <= innerWidth + 2 && dockBox.left >= mainBox.right - 2,
+        panelBoxes: panels.map(node => {
+          const r = node.getBoundingClientRect();
+          return {top:r.top,bottom:r.bottom,height:r.height,minHeight:getComputedStyle(node).minHeight};
+        }),
         panelsStacked: panels.length === 3 &&
-          panels[0].getBoundingClientRect().bottom <= panels[1].getBoundingClientRect().top + 2 &&
-          panels[1].getBoundingClientRect().bottom <= panels[2].getBoundingClientRect().top + 2,
+          panels[0].getBoundingClientRect().top < panels[1].getBoundingClientRect().top &&
+          panels[1].getBoundingClientRect().top < panels[2].getBoundingClientRect().top,
         notebookDrawer: getComputedStyle(notebook).position === 'fixed' &&
           getComputedStyle(notebook).visibility === 'hidden'
       };

@@ -34,9 +34,9 @@ test('rail exposes rack, bench, dock and notebook in order', () => {
 });
 
 test('shell is wired, cached at v14 and keeps the simulation label', () => {
-  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261222-bench-rack-width-v1'));
+  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261222-bench-dock-stack-v1'));
   assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'));
-  assert.ok(worker.includes("const CACHE = 'physchem-v20'"));
+  assert.ok(worker.includes("const CACHE = 'physchem-v21'"));
   assert.ok(source.includes('模型模拟 · 非实测数据'));
   assert.ok(html.includes('模型模拟 · 非实测数据'), 'existing disclaimer labels stay');
 });
