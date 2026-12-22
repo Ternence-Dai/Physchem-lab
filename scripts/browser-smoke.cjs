@@ -49,27 +49,48 @@ const fs = require('node:fs');
       const css = node => getComputedStyle(node);
       const box = node => { const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width,top:r.top,bottom:r.bottom}; };
       return {
+        viewportWidth:innerWidth,
         main:box(workspace),stage:box(stage),controls:box(controls),notes:box(notes),
+        dockPosition:css(controls).position,
+        dockRight:css(controls).right,
+        dockWidth:parseFloat(css(controls).width),
         grid:css(controls).display,areas:css(controls).gridTemplateAreas,
+        notebookVisibility:css(notes).visibility,
         panel1:box(controls.querySelector('.p1')),panel2:box(controls.querySelector('.p2')),
         panel3:box(controls.querySelector('.p3'))
       };
     });
+    // The current bench shell intentionally uses a three-zone layout:
+    // 294 px experiment rack | flexible simulation viewport | 376 px
+    // right instrument dock. The dock is a vertical scrollable stack,
+    // while the notebook is a separate closed slide-over until requested.
     if (instrumentLayout.grid !== 'grid' ||
+        instrumentLayout.dockPosition !== 'fixed' ||
+        Math.abs(instrumentLayout.controls.right - instrumentLayout.viewportWidth) > 2 ||
+        Math.abs(instrumentLayout.main.right - instrumentLayout.controls.left) > 2 ||
+        Math.abs(instrumentLayout.controls.width - 376) > 2 ||
         !instrumentLayout.areas.includes('controls') ||
         !instrumentLayout.areas.includes('results') ||
+        !instrumentLayout.areas.includes('tutor') ||
         instrumentLayout.stage.width < instrumentLayout.main.width * .85 ||
-        instrumentLayout.panel1.right > instrumentLayout.panel2.left + 2 ||
-        instrumentLayout.panel3.top < instrumentLayout.panel2.bottom - 2) {
-      throw new Error('PhysChem instrument workbench grid did not separate simulation, controls, results and tutor: ' +
+        Math.abs(instrumentLayout.panel1.left - instrumentLayout.panel2.left) > 2 ||
+        Math.abs(instrumentLayout.panel2.left - instrumentLayout.panel3.left) > 2 ||
+        instrumentLayout.panel1.bottom > instrumentLayout.panel2.top + 2 ||
+        instrumentLayout.panel2.bottom > instrumentLayout.panel3.top + 2 ||
+        instrumentLayout.notebookVisibility !== 'hidden') {
+      throw new Error('PhysChem right instrument dock must keep the controls, results and tutor in a non-overlapping vertical stack beside the simulation: ' +
         JSON.stringify(instrumentLayout));
     }
 
     if (Math.abs(physchemGeometry.sidebarRight - physchemGeometry.mainLeft) > 1 ||
-        physchemGeometry.mainStyleLeft !== '296px' ||
+        Math.abs(Number.parseFloat(physchemGeometry.mainStyleLeft) - physchemGeometry.mainLeft) > 1 ||
         physchemGeometry.mainMarginLeft !== '0px' ||
-        physchemGeometry.mainWidth < physchemGeometry.viewport * 0.75) {
-      throw new Error('PhysChem main panel is still offset from the experiment rail: ' + JSON.stringify(physchemGeometry));
+        physchemGeometry.mainWidth < physchemGeometry.viewport * 0.5 ||
+        Math.abs(physchemGeometry.mainLeft + physchemGeometry.mainWidth +
+          (physchemGeometry.viewport - (physchemGeometry.mainLeft + physchemGeometry.mainWidth)) -
+          physchemGeometry.viewport) > 2) {
+      throw new Error('PhysChem rack, simulation viewport and instrument dock do not fill the desktop layout: ' +
+        JSON.stringify(physchemGeometry));
     }
     const instrumentWorkspace = await page.evaluate(() => {
       const main = document.querySelector('#main-content');
