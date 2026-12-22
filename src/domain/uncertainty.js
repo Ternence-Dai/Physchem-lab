@@ -77,7 +77,7 @@ function validateCorrelationMatrix(value, size) {
     const row = denseArrayValues(
       rows[rowIndex],
       size,
-      "correlationMatrix row " + rowIndex,
+      "correlationMatrix dense matrix row " + rowIndex,
       "correlationMatrix must be a square matrix matching the component count"
     );
     const normalizedRow = [];
