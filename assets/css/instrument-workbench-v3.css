@@ -42,7 +42,8 @@ body[data-workspace="physchem"] .lab-notebook label{display:block;margin:10px 0 
    legacy-app.css positions .bt2 absolutely with a fixed 266px height; that
    legacy rule must not push the results and notebook outside #main-content. */
 body[data-workspace="physchem"] #main-content{
-  width:calc(100vw - 294px)!important;
+  left:296px!important;
+  width:calc(100vw - 296px)!important;
   max-width:none!important;
   min-width:0!important;
   box-sizing:border-box!important;
@@ -72,6 +73,7 @@ body[data-workspace="physchem"] .lab-notebook{
 }
 @media(max-width:680px){
   body[data-workspace="physchem"] #main-content{
+    left:0!important;
     width:100vw!important;
   }
 }
@@ -80,7 +82,7 @@ body[data-workspace="physchem"] .lab-notebook{
 /* Desktop grid contract wins over older control-room and readability rules. */
 @media(min-width:821px){
   body[data-workspace="physchem"] #main-content > .bt2{
-    display:grid!important;
+    display:grid;
     grid-template-columns:minmax(320px,.88fr) minmax(400px,1.12fr)!important;
     grid-template-areas:"controls results" "controls tutor"!important;
     align-items:start!important;
