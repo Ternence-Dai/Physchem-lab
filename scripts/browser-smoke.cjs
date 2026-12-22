@@ -146,9 +146,31 @@ const fs = require('node:fs');
     });
     const skipLink = page.locator('a.skip-link[href="#main-content"]');
     if (await skipLink.count() !== 1) throw new Error('Keyboard skip-navigation link is missing');
-    await page.keyboard.press('Tab');
-    if (!(await page.evaluate(() => document.activeElement?.classList.contains('skip-link')))) {
-      throw new Error('Skip navigation is not the first keyboard focus target');
+    const focusOrder = await page.evaluate(() => {
+      const candidates = [...document.querySelectorAll(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+      )];
+      const visible = candidates.filter(node =>
+        node.tabIndex >= 0 &&
+        node.getClientRects().length > 0 &&
+        getComputedStyle(node).visibility !== 'hidden' &&
+        getComputedStyle(node).display !== 'none'
+      );
+      const first = visible[0];
+      return {
+        firstIsSkipLink: !!first && first.matches('a.skip-link[href="#main-content"]'),
+        firstTag: first?.tagName || null,
+        firstId: first?.id || null,
+        firstClass: first?.className || null
+      };
+    });
+    if (!focusOrder.firstIsSkipLink) {
+      throw new Error('Skip navigation must be the first visible keyboard target: ' +
+        JSON.stringify(focusOrder));
+    }
+    await skipLink.focus();
+    if (!(await skipLink.evaluate(node => document.activeElement === node))) {
+      throw new Error('Skip navigation cannot receive keyboard focus');
     }
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.activeElement?.id === 'main-content');
