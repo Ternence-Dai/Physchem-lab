@@ -43,7 +43,7 @@ function denseArrayValues(value, expectedLength, label, lengthError) {
   if (keys.length !== expectedLength + 1 ||
       !keys.includes("length") ||
       keys.some(key => typeof key !== "string" ||
-        (key !== "length" && !/^(0|[1-9]\\d*)$/.test(key)))) {
+        (key !== "length" && !/^(0|[1-9]\d*)$/.test(key)))) {
     throw new TypeError(label + " must be a dense array of own data values");
   }
 
