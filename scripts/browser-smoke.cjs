@@ -46,57 +46,84 @@ const fs = require('node:fs');
     const instrumentLayout = await page.evaluate(() => {
       const workspace = document.querySelector('#main-content');
       const stage = document.querySelector('#sw');
-      const controls = document.querySelector('.bt2');
-      const notes = document.querySelector('.lab-notebook');
+      const dock = document.querySelector('.bt2');
+      const sidebar = document.querySelector('#experimentSidebar');
+      const notebook = document.querySelector('.lab-notebook');
       const css = node => getComputedStyle(node);
-      const box = node => { const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width,top:r.top,bottom:r.bottom}; };
+      const box = node => {
+        const r = node.getBoundingClientRect();
+        return { left:r.left, right:r.right, width:r.width, top:r.top, bottom:r.bottom };
+      };
+      const panels = [...dock.querySelectorAll('.pnl')];
       return {
-        main:box(workspace),stage:box(stage),controls:box(controls),notes:box(notes),
-        grid:css(controls).display,areas:css(controls).gridTemplateAreas,
-        viewport:{innerWidth,clientWidth:document.documentElement.clientWidth,
-          visualWidth:window.visualViewport?.width||null,devicePixelRatio,
-          zoom:css(document.body).zoom,media820:matchMedia('(max-width:820px)').matches,
-          media1100:matchMedia('(max-width:1100px)').matches},
-        panel1:box(controls.querySelector('.p1')),panel2:box(controls.querySelector('.p2')),
-        panel3:box(controls.querySelector('.p3'))
+        viewport: { width:innerWidth, height:innerHeight, devicePixelRatio },
+        main:box(workspace), stage:box(stage), dock:box(dock), sidebar:box(sidebar),
+        dockPosition:css(dock).position,
+        dockAreas:css(dock).gridTemplateAreas,
+        dockWidthVariable:css(document.body).getPropertyValue('--pc-dock-w').trim(),
+        mainOverflowY:css(workspace).overflowY,
+        panels:panels.map(box),
+        notebookPosition:css(notebook).position,
+        notebookVisibility:css(notebook).visibility
       };
     });
-    if (instrumentLayout.grid !== 'grid' ||
-        !instrumentLayout.areas.includes('controls') ||
-        !instrumentLayout.areas.includes('results') ||
-        instrumentLayout.stage.width < instrumentLayout.main.width * .85 ||
-        instrumentLayout.panel1.right > instrumentLayout.panel2.left + 2 ||
-        instrumentLayout.panel3.top < instrumentLayout.panel2.bottom - 2) {
-      throw new Error('PhysChem instrument workbench grid did not separate simulation, controls, results and tutor: ' +
+    const dockWidth = Number.parseFloat(instrumentLayout.dockWidthVariable);
+    const panels = instrumentLayout.panels;
+    const benchShellValid =
+      instrumentLayout.dockPosition === 'fixed' &&
+      Number.isFinite(dockWidth) &&
+      Math.abs(instrumentLayout.dock.width - dockWidth) <= 3 &&
+      Math.abs(instrumentLayout.dock.right - instrumentLayout.viewport.width) <= 2 &&
+      instrumentLayout.main.right <= instrumentLayout.dock.left + 2 &&
+      instrumentLayout.main.left >= instrumentLayout.sidebar.right - 1 &&
+      instrumentLayout.main.width >= instrumentLayout.viewport.width * 0.45 &&
+      instrumentLayout.stage.left >= instrumentLayout.main.left - 2 &&
+      instrumentLayout.stage.right <= instrumentLayout.main.right + 2 &&
+      instrumentLayout.dockAreas.includes('controls') &&
+      instrumentLayout.dockAreas.includes('results') &&
+      instrumentLayout.dockAreas.includes('tutor') &&
+      panels.length === 3 &&
+      panels[0].top < panels[1].top &&
+      panels[1].top < panels[2].top &&
+      panels.every(panel => Math.abs(panel.left - panels[0].left) <= 2);
+    if (!benchShellValid) {
+      throw new Error('PhysChem desktop bench must keep the experiment rack, simulation canvas and fixed right instrument dock in separate regions: ' +
         JSON.stringify(instrumentLayout));
     }
 
     if (Math.abs(physchemGeometry.sidebarRight - physchemGeometry.mainLeft) > 1 ||
         physchemGeometry.mainStyleLeft !== '296px' ||
         physchemGeometry.mainMarginLeft !== '0px' ||
-        physchemGeometry.mainWidth < physchemGeometry.viewport * 0.75) {
-      throw new Error('PhysChem main panel is still offset from the experiment rail: ' + JSON.stringify(physchemGeometry));
+        physchemGeometry.mainWidth < physchemGeometry.viewport * 0.45) {
+      throw new Error('PhysChem main panel is still offset from the experiment rack: ' + JSON.stringify(physchemGeometry));
     }
+
     const instrumentWorkspace = await page.evaluate(() => {
       const main = document.querySelector('#main-content');
       const canvas = document.querySelector('#sw');
-      const controls = document.querySelector('.bt2');
-      const panels = [...(controls?.querySelectorAll('.pnl') || [])];
-      const canvasBox = canvas?.getBoundingClientRect();
-      const controlBox = controls?.getBoundingClientRect();
+      const dock = document.querySelector('.bt2');
+      const panels = [...dock.querySelectorAll('.pnl')];
       const notebook = document.querySelector('.lab-notebook');
+      const canvasBox = canvas.getBoundingClientRect();
+      const mainBox = main.getBoundingClientRect();
+      const dockBox = dock.getBoundingClientRect();
       return {
         scrollable: getComputedStyle(main).overflowY === 'auto',
-        controlsGrid: getComputedStyle(controls).display === 'grid',
-        canvasAboveControls: !!canvasBox && !!controlBox && canvasBox.bottom <= controlBox.top + 2,
-        allPanelsInFlow: panels.length === 3 && panels.every(node => getComputedStyle(node).position === 'relative'),
-        notebookBelowControls: !!notebook && !!controlBox && notebook.getBoundingClientRect().top >= controlBox.bottom - 2
+        canvasContainedInBench: canvasBox.left >= mainBox.left - 2 && canvasBox.right <= mainBox.right + 2,
+        dockFixed: getComputedStyle(dock).position === 'fixed',
+        dockWithinViewport: dockBox.right <= innerWidth + 2 && dockBox.left >= mainBox.right - 2,
+        panelsStacked: panels.length === 3 &&
+          panels[0].getBoundingClientRect().bottom <= panels[1].getBoundingClientRect().top + 2 &&
+          panels[1].getBoundingClientRect().bottom <= panels[2].getBoundingClientRect().top + 2,
+        notebookDrawer: getComputedStyle(notebook).position === 'fixed' &&
+          getComputedStyle(notebook).visibility === 'hidden'
       };
     });
-    if (!instrumentWorkspace.scrollable || !instrumentWorkspace.controlsGrid ||
-        !instrumentWorkspace.canvasAboveControls || !instrumentWorkspace.allPanelsInFlow ||
-        !instrumentWorkspace.notebookBelowControls) {
-      throw new Error('PhysChem instrument canvas/control workflow is still compressed or overlapping: ' + JSON.stringify(instrumentWorkspace));
+    if (!instrumentWorkspace.scrollable || !instrumentWorkspace.canvasContainedInBench ||
+        !instrumentWorkspace.dockFixed || !instrumentWorkspace.dockWithinViewport ||
+        !instrumentWorkspace.panelsStacked || !instrumentWorkspace.notebookDrawer) {
+      throw new Error('PhysChem desktop bench dock or notebook drawer overlaps the simulation workspace: ' +
+        JSON.stringify(instrumentWorkspace));
     }
 
     const skipLink = page.locator('a.skip-link[href="#main-content"]');
