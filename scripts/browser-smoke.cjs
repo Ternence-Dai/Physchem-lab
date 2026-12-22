@@ -130,6 +130,20 @@ const fs = require('node:fs');
         JSON.stringify(instrumentWorkspace));
     }
 
+    // Test the initial keyboard entry point on the default overview route.
+    // This smoke reaches the experiment route first to validate the right dock;
+    // route restoration may legitimately move focus into the selected bench.
+    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForFunction(() =>
+      !!document.querySelector('a.skip-link[href="#main-content"]') &&
+      !!document.querySelector('#tabbar') &&
+      !!document.querySelector('#main-content'),
+    undefined, { timeout: 15000 });
+    await page.evaluate(() => {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+    });
     const skipLink = page.locator('a.skip-link[href="#main-content"]');
     if (await skipLink.count() !== 1) throw new Error('Keyboard skip-navigation link is missing');
     await page.keyboard.press('Tab');

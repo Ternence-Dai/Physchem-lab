@@ -41,7 +41,7 @@ assert.ok(app.includes('w9-archive-unit-review') && app.includes('旧档案未�
   'archive review must distinguish new snapshots from legacy records');
 
 assert.ok(html.includes('parameter-unit-review.css?v=20261209-unit-review-v1') &&
-  html.includes('legacy-app.js?v=20261222-bench-rack-width-v1'),
+  html.includes('legacy-app.js?v=20261222-bench-dock-stack-v1'),
   'the updated disclosure styles and UI runtime must be loaded');
 assert.ok(css.includes('.parameter-unit-review-note') &&
   css.includes('.param-unit-review-badge') && css.includes('.w9-archive-unit-review'),
