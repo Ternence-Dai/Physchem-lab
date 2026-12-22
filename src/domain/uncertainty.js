@@ -35,8 +35,11 @@ function copyDenseArray(value, size, label) {
       throw new TypeError(label + " must be a standard dense array");
     }
     const keys = Reflect.ownKeys(value);
-    if (keys.length !== size + 1) {
-      throw new TypeError(label + " must not contain sparse entries or extra properties");
+    if (keys.length < size + 1) {
+      throw new TypeError(label + " must be a dense matrix of own data values");
+    }
+    if (keys.length > size + 1) {
+      throw new TypeError(label + " must not contain extra properties");
     }
     const copy = [];
     for (let index = 0; index < size; index += 1) {
