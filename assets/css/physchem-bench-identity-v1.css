@@ -131,11 +131,22 @@ body[data-workspace="physchem"].pc-bench .bt2 .pnl input[type="number"]{
     position:fixed;top:var(--pc-rail-h);right:0;bottom:0;width:var(--pc-dock-w);
     z-index:40;overflow-y:auto;margin:0!important;padding:12px!important;
     grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:repeat(3,max-content)!important;
+    grid-auto-rows:max-content!important;
+    grid-auto-flow:row!important;
     grid-template-areas:"controls" "results" "tutor"!important;
+    align-content:start!important;
     background:linear-gradient(180deg,#171b21,#12151a);
     border-left:1px solid #333a45;box-shadow:-14px 0 34px rgba(0,0,0,.35);
     transition:transform .22s ease;
   }
+
+  body[data-workspace="physchem"].pc-bench[data-pc-view="experiment"]:not(.pc-dock-closed) .bt2 .p1,
+  body[data-workspace="physchem"].pc-bench[data-pc-view="experiment"]:not(.pc-dock-closed) .bt2 .p2,
+  body[data-workspace="physchem"].pc-bench[data-pc-view="experiment"]:not(.pc-dock-closed) .bt2 .p3{
+    min-height:0!important;height:auto!important;align-self:start!important;
+  }
+
   body[data-workspace="physchem"].pc-bench.pc-dock-closed .bt2{transform:translateX(105%)}
 }
 @media(max-width:1180px){
