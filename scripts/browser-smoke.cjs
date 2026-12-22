@@ -41,6 +41,8 @@ const fs = require('node:fs');
         viewport: innerWidth
       };
     });
+    // Lock the desktop acceptance viewport after navigation and app boot.
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const instrumentLayout = await page.evaluate(() => {
       const workspace = document.querySelector('#main-content');
       const stage = document.querySelector('#sw');
@@ -51,6 +53,10 @@ const fs = require('node:fs');
       return {
         main:box(workspace),stage:box(stage),controls:box(controls),notes:box(notes),
         grid:css(controls).display,areas:css(controls).gridTemplateAreas,
+        viewport:{innerWidth,clientWidth:document.documentElement.clientWidth,
+          visualWidth:window.visualViewport?.width||null,devicePixelRatio,
+          zoom:css(document.body).zoom,media820:matchMedia('(max-width:820px)').matches,
+          media1100:matchMedia('(max-width:1100px)').matches},
         panel1:box(controls.querySelector('.p1')),panel2:box(controls.querySelector('.p2')),
         panel3:box(controls.querySelector('.p3'))
       };
