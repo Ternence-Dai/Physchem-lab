@@ -136,7 +136,7 @@ const fs = require('node:fs');
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 20000 });
     await page.waitForFunction(() =>
       !!document.querySelector('a.skip-link[href="#main-content"]') &&
-      !!document.querySelector('#tabbar') &&
+      !!document.querySelector('#experimentSidebar') &&
       !!document.querySelector('#main-content'),
     undefined, { timeout: 15000 });
     await page.evaluate(() => {
