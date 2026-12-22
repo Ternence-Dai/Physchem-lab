@@ -26,24 +26,45 @@ function assertExactKeys(value, expected, label) {
 }
 
 
+function copyDenseArray(value, size, label) {
+  if (!Array.isArray(value) || value.length !== size) {
+    throw new RangeError(label + " must be a dense array matching the component count");
+  }
+  try {
+    if (Object.getPrototypeOf(value) !== Array.prototype) {
+      throw new TypeError(label + " must be a standard dense array");
+    }
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== size + 1) {
+      throw new TypeError(label + " must not contain sparse entries or extra properties");
+    }
+    const copy = [];
+    for (let index = 0; index < size; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !descriptor.enumerable ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new TypeError(label + " must contain only own data values");
+      }
+      copy.push(descriptor.value);
+    }
+    return copy;
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) throw error;
+    throw new TypeError(label + " must contain only inspectable own data values");
+  }
+}
+
 function validateCorrelationMatrix(value, size) {
   if (!Array.isArray(value) || value.length !== size) {
     throw new RangeError("correlationMatrix must be a square matrix matching the component count");
   }
 
-  const matrix = [];
-  for (let rowIndex = 0; rowIndex < size; rowIndex += 1) {
-    const row = value[rowIndex];
-    if (!Array.isArray(row) || row.length !== size) {
-      throw new RangeError("correlationMatrix must be a square matrix matching the component count");
-    }
-    const normalizedRow = [];
-    for (let columnIndex = 0; columnIndex < size; columnIndex += 1) {
-      const descriptor = Object.getOwnPropertyDescriptor(row, String(columnIndex));
-      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
-        throw new TypeError("correlationMatrix must be a dense matrix of own data values");
-      }
-      const coefficient = descriptor.value;
+  const rows = copyDenseArray(value, size, "correlationMatrix");
+  const matrix = rows.map((row, rowIndex) => {
+    const entries = copyDenseArray(
+      row, size, "correlationMatrix row " + rowIndex
+    );
+    return entries.map((coefficient, columnIndex) => {
       if (typeof coefficient !== "number" || !Number.isFinite(coefficient) ||
           coefficient < -1 || coefficient > 1) {
         throw new RangeError("correlationMatrix coefficients must be finite numbers from -1 to 1");
@@ -51,10 +72,9 @@ function validateCorrelationMatrix(value, size) {
       if (rowIndex === columnIndex && coefficient !== 1) {
         throw new RangeError("correlationMatrix diagonal coefficients must equal 1");
       }
-      normalizedRow.push(coefficient);
-    }
-    matrix.push(normalizedRow);
-  }
+      return coefficient;
+    });
+  });
 
   for (let row = 0; row < size; row += 1) {
     for (let column = row + 1; column < size; column += 1) {
