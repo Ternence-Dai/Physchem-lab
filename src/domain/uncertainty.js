@@ -41,7 +41,10 @@ function copyDenseArray(value, size, label) {
     const copy = [];
     for (let index = 0; index < size; index += 1) {
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-      if (!descriptor || !descriptor.enumerable ||
+      if (!descriptor) {
+        throw new TypeError(label + " must be a dense matrix of own data values");
+      }
+      if (!descriptor.enumerable ||
           !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
         throw new TypeError(label + " must contain only own data values");
       }
