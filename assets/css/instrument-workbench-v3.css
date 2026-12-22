@@ -75,3 +75,17 @@ body[data-workspace="physchem"] .lab-notebook{
     width:100vw!important;
   }
 }
+
+
+/* Desktop grid contract wins over older control-room and readability rules. */
+@media(min-width:821px){
+  body[data-workspace="physchem"] #main-content > .bt2{
+    display:grid!important;
+    grid-template-columns:minmax(320px,.88fr) minmax(400px,1.12fr)!important;
+    grid-template-areas:"controls results" "controls tutor"!important;
+    align-items:start!important;
+  }
+  body[data-workspace="physchem"] #main-content > .bt2 > .p1{grid-area:controls!important}
+  body[data-workspace="physchem"] #main-content > .bt2 > .p2{grid-area:results!important}
+  body[data-workspace="physchem"] #main-content > .bt2 > .p3{grid-area:tutor!important}
+}
