@@ -855,7 +855,8 @@ function setExperimentSidebarOpen(open){
   // can report "open" while pc-rack-collapsed still translates the drawer
   // completely below the viewport.
   var body=document.body;
-  if(body&&body.classList.contains('pc-bench')){
+  var narrow=typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 760px)').matches;
+  if(body&&body.classList.contains('pc-bench')&&narrow){
     body.classList.toggle('pc-rack-collapsed',!isOpen);
     var rackButton=E('pcRail-rack');
     if(rackButton)rackButton.setAttribute('aria-pressed',isOpen?'true':'false');
