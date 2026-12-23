@@ -84,10 +84,12 @@ const bindFunction = app.indexOf('function bindUI()');
 assert.ok(sidebarFunction >= 0 && selectFunction > sidebarFunction && bindFunction > selectFunction,
   'responsive experiment drawer helpers and event bindings must exist');
 const mobileWiring = app.slice(sidebarFunction, bindFunction);
-assert.ok(mobileWiring.includes("sidebar.classList.toggle('open',!!open)") &&
-          mobileWiring.includes("backdrop.classList.toggle('show',!!open)") &&
-          mobileWiring.includes("button.setAttribute('aria-expanded',open?'true':'false')"),
-  'the mobile experiment drawer must synchronize its open state and accessibility attribute');
+assert.ok(mobileWiring.includes("sidebar.classList.toggle('open',isOpen)") &&
+          mobileWiring.includes("backdrop.classList.toggle('show',isOpen)") &&
+          mobileWiring.includes("button.setAttribute('aria-expanded',isOpen?'true':'false')") &&
+          mobileWiring.includes("body.classList.toggle('pc-rack-collapsed',!isOpen)") &&
+          mobileWiring.includes("window.matchMedia('(max-width: 760px)')"),
+  'the mobile experiment drawer must synchronize its open state, bench rack state and accessibility attribute only at the narrow breakpoint');
 assert.ok(app.slice(selectFunction, bindFunction).includes('setExperimentSidebarOpen(false)'),
   'selecting an experiment must close the mobile drawer');
 assert.ok(app.slice(bindFunction).includes("mobileMenu.onclick") &&
