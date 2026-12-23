@@ -36,7 +36,7 @@ function copyDenseArray(value, size, label) {
     }
     const keys = Reflect.ownKeys(value);
     if (keys.length < size + 1) {
-      throw new TypeError(label + " must be a dense matrix of own data values");
+      throw new TypeError(label + " must be a dense array or matrix of own data values");
     }
     if (keys.length > size + 1) {
       throw new TypeError(label + " must not contain extra properties");
