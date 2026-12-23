@@ -33,12 +33,15 @@ test('rail exposes rack, bench, dock and notebook in order', () => {
   assert.equal(api.nextToggleState(false), true);
 });
 
-test('shell is wired, cached at v14 and keeps the simulation label', () => {
-  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261222-bench-dock-stack-v1'));
+test('shell is wired to the current mobile rack assets and keeps the simulation label', () => {
+  assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1'));
   assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'));
-  assert.ok(worker.includes("const CACHE = 'physchem-v21'"));
+  assert.ok(worker.includes("const CACHE = 'physchem-v22'"));
+  assert.ok(worker.includes('./assets/css/physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1'));
   assert.ok(source.includes('模型模拟 · 非实测数据'));
   assert.ok(html.includes('模型模拟 · 非实测数据'), 'existing disclaimer labels stay');
+  assert.ok(css.includes('height:min(78dvh,680px)!important;'),
+    'mobile rack must allocate enough height to reveal catalogue items');
 });
 
 test('bench CSS never restyles the overview-only sections', () => {
