@@ -294,7 +294,9 @@
         var mobileMenu = doc.getElementById('mobileMenu');
         if (mobileMenu) mobileMenu.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
         var backdrop = doc.getElementById('sidebarBackdrop');
-        if (backdrop && narrow) backdrop.classList.toggle('show', !collapsed);
+        var isNarrowNow = typeof global.matchMedia === 'function' &&
+          global.matchMedia('(max-width: 760px)').matches;
+        if (backdrop && isNarrowNow) backdrop.classList.toggle('show', !collapsed);
       } else if (action === 'bench') {
         main.scrollTop = 0;
         var benchEl = doc.getElementById('sw');
