@@ -333,8 +333,13 @@ const fs = require('node:fs');
           if(!canvas||!host)return false;
           const rect=host.getBoundingClientRect();
           const dpr=Math.min(window.devicePixelRatio||1,2);
-          return canvas.width===Math.floor(rect.width*dpr) &&
-            canvas.height===Math.floor(rect.height*dpr);
+          // resize() floors the CSS-pixel dimensions before applying DPR.
+          // Mirror that order here; multiplying the fractional host size first
+          // can differ by one or more backing-store pixels after viewport changes.
+          const cssWidth=Math.floor(rect.width);
+          const cssHeight=Math.floor(rect.height);
+          return canvas.width===Math.floor(cssWidth*dpr) &&
+            canvas.height===Math.floor(cssHeight*dpr);
         }, undefined, {timeout:10000});
         await page.waitForFunction(() => {
           const canvas=document.querySelector('#cv');
