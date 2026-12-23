@@ -161,10 +161,6 @@ export function propagateStandardUncertainty(input) {
   const coverageFactor = Object.prototype.hasOwnProperty.call(input, "coverageFactor")
     ? ownDataValue(input, "coverageFactor", "input")
     : 2;
-  const hasCorrelationMatrix = Object.prototype.hasOwnProperty.call(input, "correlationMatrix");
-  const correlation = hasCorrelationMatrix
-    ? validateCorrelationMatrix(ownDataValue(input, "correlationMatrix", "input"), components.length)
-    : null;
 
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError("value must be a finite number");
@@ -172,19 +168,27 @@ export function propagateStandardUncertainty(input) {
   if (!Array.isArray(components) || components.length < 1 || components.length > 100) {
     throw new RangeError("components must contain between 1 and 100 independent input quantities");
   }
+  // Copy every component through own data descriptors before reading any
+  // indexed value. Sparse slots, accessor-backed entries and hidden metadata
+  // are rejected without executing caller-provided getters.
+  const componentValues = copyDenseArray(components, components.length, "components");
   if (typeof coverageFactor !== "number" || !Number.isFinite(coverageFactor) || coverageFactor <= 0) {
     throw new RangeError("coverageFactor must be a finite positive number");
   }
+
+  // Validate component container shape before looking at correlation data so
+  // malformed primary inputs fail deterministically at their own boundary.
+  const hasCorrelationMatrix = Object.prototype.hasOwnProperty.call(input, "correlationMatrix");
+  const correlation = hasCorrelationMatrix
+    ? validateCorrelationMatrix(ownDataValue(input, "correlationMatrix", "input"), componentValues.length)
+    : null;
 
   const names = new Set();
   const validated = [];
   const contributions = [];
 
-  for (let index = 0; index < components.length; index += 1) {
-    if (!Object.prototype.hasOwnProperty.call(components, index)) {
-      throw new TypeError("components must be a dense array");
-    }
-    const component = components[index];
+  for (let index = 0; index < componentValues.length; index += 1) {
+    const component = componentValues[index];
     assertPlainRecord(component, "components[" + index + "]");
     assertExactKeys(component, ["name", "sensitivity", "standardUncertainty"], "components[" + index + "]");
 
