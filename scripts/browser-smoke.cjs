@@ -522,7 +522,25 @@ const fs = require('node:fs');
     if (await menu.getAttribute('aria-expanded') !== 'true') {
       throw new Error('Mobile experiment drawer did not open accessibly');
     }
-    await page.locator('#lst .it').nth(107).click();
+    const lastMobileExperiment = page.locator('#lst .it').nth(107);
+    const experimentList = page.locator('#lst');
+    // The catalogue is its own scroll container inside the bottom mobile
+    // drawer. Scroll that container explicitly before the pointer action;
+    // window scrolling alone cannot bring its last item into the viewport.
+    await experimentList.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await lastMobileExperiment.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const list = document.querySelector('#lst');
+      const item = list?.querySelectorAll('.it')[107];
+      if (!list || !item) return false;
+      const listRect = list.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+      const visibleTop = Math.max(listRect.top, 0);
+      const visibleBottom = Math.min(listRect.bottom, innerHeight);
+      return itemRect.top >= visibleTop && itemRect.bottom <= visibleBottom &&
+        itemRect.top >= listRect.top && itemRect.bottom <= listRect.bottom;
+    }, undefined, { timeout: 5000 });
+    await lastMobileExperiment.click({ timeout: 5000 });
     if (await menu.getAttribute('aria-expanded') !== 'false') {
       throw new Error('Selecting a mobile experiment did not close the drawer');
     }
