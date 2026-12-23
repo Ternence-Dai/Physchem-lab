@@ -1181,6 +1181,16 @@ function boot(){
   cv=E('cv');sw=E('sw');
   if(cv&&!ctx){try{ctx=cv.getContext('2d');}catch(e){ctx=null;}}
   if(!cv||!sw||!ctx){requestAnimationFrame(boot);return;}
+  // bindUI runs before boot, when sw has not yet been resolved. Install the
+  // observer here, after the real workspace node exists, so container-only
+  // layout changes (sidebar, viewport, responsive breakpoints) resize canvas
+  // backing storage even when no window resize event is emitted.
+  if(typeof ResizeObserver==='function'&&!resizeObserver){
+    resizeObserver=new ResizeObserver(function(){
+      if(started)resize();
+    });
+    resizeObserver.observe(sw);
+  }
   if(!resize()){requestAnimationFrame(boot);return;}
   try{renderList();updateSI();renderD();var initialId=initialExperimentId();if(initialId)selectExp(initialId);else showOverview();}catch(e){SE('初始化失败: '+e.message);console.error(e);return;}
   setTimeout(resize,50);setTimeout(resize,250);setTimeout(resize,600);setTimeout(resize,1200);
@@ -1276,10 +1286,6 @@ function bindUI(){
       setExperimentSidebarOpen(false);
     }});
   var rT=null;window.addEventListener('resize',function(){clearTimeout(rT);rT=setTimeout(resize,60);});
-  if(typeof ResizeObserver==='function'&&sw){
-    resizeObserver=new ResizeObserver(function(){if(started)resize();});
-    resizeObserver.observe(sw);
-  }
 }
 
 function updateSI(){
