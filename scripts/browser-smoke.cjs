@@ -529,17 +529,46 @@ const fs = require('node:fs');
     // window scrolling alone cannot bring its last item into the viewport.
     await experimentList.evaluate(node => { node.scrollTop = node.scrollHeight; });
     await lastMobileExperiment.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => {
-      const list = document.querySelector('#lst');
-      const item = list?.querySelectorAll('.it')[107];
-      if (!list || !item) return false;
-      const listRect = list.getBoundingClientRect();
-      const itemRect = item.getBoundingClientRect();
-      const visibleTop = Math.max(listRect.top, 0);
-      const visibleBottom = Math.min(listRect.bottom, innerHeight);
-      return itemRect.top >= visibleTop && itemRect.bottom <= visibleBottom &&
-        itemRect.top >= listRect.top && itemRect.bottom <= listRect.bottom;
-    }, undefined, { timeout: 5000 });
+    try {
+      await page.waitForFunction(() => {
+        const list = document.querySelector('#lst');
+        const item = list?.querySelectorAll('.it')[107];
+        if (!list || !item) return false;
+        const listRect = list.getBoundingClientRect();
+        const itemRect = item.getBoundingClientRect();
+        const visibleTop = Math.max(listRect.top, 0);
+        const visibleBottom = Math.min(listRect.bottom, innerHeight);
+        return itemRect.top >= visibleTop && itemRect.bottom <= visibleBottom &&
+          itemRect.top >= listRect.top && itemRect.bottom <= listRect.bottom;
+      }, undefined, { timeout: 5000 });
+    } catch (error) {
+      const layout = await page.evaluate(() => {
+        const sidebar = document.querySelector('#experimentSidebar');
+        const list = document.querySelector('#lst');
+        const item = list?.querySelectorAll('.it')[107];
+        const rect = node => {
+          if (!node) return null;
+          const r = node.getBoundingClientRect();
+          const style = getComputedStyle(node);
+          return {
+            top:r.top,bottom:r.bottom,height:r.height,scrollTop:node.scrollTop,
+            scrollHeight:node.scrollHeight,clientHeight:node.clientHeight,
+            display:style.display,visibility:style.visibility,overflowY:style.overflowY,
+            transform:style.transform
+          };
+        };
+        return {
+          viewport:{width:innerWidth,height:innerHeight},
+          body:{classes:document.body.className},
+          sidebar:rect(sidebar),
+          list:rect(list),
+          item:rect(item),
+          menuExpanded:document.querySelector('#mobileMenu')?.getAttribute('aria-expanded'),
+          rackToggle:document.querySelector('[data-pc-rack-toggle]')?.outerHTML?.slice(0,300)||null
+        };
+      });
+      throw new Error('Mobile experiment rack did not reveal its last catalogue item: '+JSON.stringify(layout)+'; '+error.message);
+    }
     await lastMobileExperiment.click({ timeout: 5000 });
     if (await menu.getAttribute('aria-expanded') !== 'false') {
       throw new Error('Selecting a mobile experiment did not close the drawer');
