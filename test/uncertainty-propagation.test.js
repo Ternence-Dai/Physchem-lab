@@ -264,3 +264,43 @@ test("correlation matrix and rows reject hidden, symbol and custom properties", 
     ...base, correlationMatrix: customPrototype
   }), /standard dense array/);
 });
+
+test("component arrays reject accessors and extra hidden properties before reading entries", () => {
+  let getterCalls = 0;
+  const components = [
+    { name: "x", sensitivity: 1, standardUncertainty: 0.1 }
+  ];
+  Object.defineProperty(components, "0", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      getterCalls += 1;
+      throw new Error("component array getter must not run");
+    }
+  });
+
+  assert.throws(() => propagateStandardUncertainty({
+    value: 1,
+    components
+  }), /components must contain only own data values/);
+  assert.equal(getterCalls, 0);
+
+  const withHiddenMetadata = [
+    { name: "x", sensitivity: 1, standardUncertainty: 0.1 }
+  ];
+  Object.defineProperty(withHiddenMetadata, "metadata", {
+    value: "not part of the scientific budget"
+  });
+  assert.throws(() => propagateStandardUncertainty({
+    value: 1,
+    components: withHiddenMetadata
+  }), /components must not contain extra properties/);
+});
+
+test("component shape is validated before correlation-matrix dimensions are inspected", () => {
+  assert.throws(() => propagateStandardUncertainty({
+    value: 1,
+    components: null,
+    correlationMatrix: [[1]]
+  }), /components must contain between 1 and 100/);
+});
