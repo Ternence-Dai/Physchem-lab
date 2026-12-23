@@ -289,6 +289,12 @@
         var collapsed = nextToggleState(!body.classList.contains('pc-rack-collapsed')) === false;
         body.classList.toggle('pc-rack-collapsed', collapsed);
         sidebar.classList.toggle('open', !collapsed);
+        // The legacy mobile control and the bench rail are two entry points
+        // for the same rack. Reflect rail toggles in the mobile control too.
+        var mobileMenu = doc.getElementById('mobileMenu');
+        if (mobileMenu) mobileMenu.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        var backdrop = doc.getElementById('sidebarBackdrop');
+        if (backdrop && narrow) backdrop.classList.toggle('show', !collapsed);
       } else if (action === 'bench') {
         main.scrollTop = 0;
         var benchEl = doc.getElementById('sw');
