@@ -842,12 +842,24 @@ function syncSimulationStatus(){
   }
 }
 function setExperimentSidebarOpen(open){
+  var isOpen=!!open;
   var sidebar=E('experimentSidebar');
   var backdrop=E('sidebarBackdrop');
   var button=E('mobileMenu');
-  if(sidebar)sidebar.classList.toggle('open',!!open);
-  if(backdrop)backdrop.classList.toggle('show',!!open);
-  if(button)button.setAttribute('aria-expanded',open?'true':'false');
+  if(sidebar)sidebar.classList.toggle('open',isOpen);
+  if(backdrop)backdrop.classList.toggle('show',isOpen);
+  if(button)button.setAttribute('aria-expanded',isOpen?'true':'false');
+
+  // The instrument-rail shell has its own rack visibility state. Keep it in
+  // lockstep with the legacy mobile drawer control; otherwise aria-expanded
+  // can report "open" while pc-rack-collapsed still translates the drawer
+  // completely below the viewport.
+  var body=document.body;
+  if(body&&body.classList.contains('pc-bench')){
+    body.classList.toggle('pc-rack-collapsed',!isOpen);
+    var rackButton=E('pcRail-rack');
+    if(rackButton)rackButton.setAttribute('aria-pressed',isOpen?'true':'false');
+  }
 }
 /* 实验室总览 / 单实验视图的作用域开关（2026-12-11 修正）。
  * 根因：四通道面板与黑体曲面是 <main> 滚动列里的静态区块，与全部 108 个
