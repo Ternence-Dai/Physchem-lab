@@ -27,6 +27,7 @@ function assertExactKeys(value, expected, label) {
 
 
 function copyDenseArray(value, size, label) {
+  const shapeLabel = label === "components" ? "dense array" : "dense matrix";
   if (!Array.isArray(value) || value.length !== size) {
     throw new RangeError(label + " must be a dense array matching the component count");
   }
@@ -36,7 +37,7 @@ function copyDenseArray(value, size, label) {
     }
     const keys = Reflect.ownKeys(value);
     if (keys.length < size + 1) {
-      throw new TypeError(label + " must be a dense array or matrix of own data values");
+      throw new TypeError(label + " must be a " + shapeLabel + " of own data values");
     }
     if (keys.length > size + 1) {
       throw new TypeError(label + " must not contain extra properties");
@@ -45,7 +46,7 @@ function copyDenseArray(value, size, label) {
     for (let index = 0; index < size; index += 1) {
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
       if (!descriptor) {
-        throw new TypeError(label + " must be a dense matrix of own data values");
+        throw new TypeError(label + " must be a " + shapeLabel + " of own data values");
       }
       if (!descriptor.enumerable ||
           !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
