@@ -146,27 +146,19 @@ const fs = require('node:fs');
     });
     const skipLink = page.locator('a.skip-link[href="#main-content"]');
     if (await skipLink.count() !== 1) throw new Error('Keyboard skip-navigation link is missing');
-    const focusOrder = await page.evaluate(() => {
-      const candidates = [...document.querySelectorAll(
-        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
-      )];
-      const visible = candidates.filter(node =>
-        node.tabIndex >= 0 &&
-        node.getClientRects().length > 0 &&
-        getComputedStyle(node).visibility !== 'hidden' &&
-        getComputedStyle(node).display !== 'none'
-      );
-      const first = visible[0];
-      return {
-        firstIsSkipLink: !!first && first.matches('a.skip-link[href="#main-content"]'),
-        firstTag: first?.tagName || null,
-        firstId: first?.id || null,
-        firstClass: first?.className || null
-      };
-    });
-    if (!focusOrder.firstIsSkipLink) {
-      throw new Error('Skip navigation must be the first visible keyboard target: ' +
-        JSON.stringify(focusOrder));
+    // Validate real keyboard traversal rather than inferring focus order from
+    // layout visibility. A skip link is intentionally translated off-canvas
+    // until focus; its DOM rect is still a valid keyboard target.
+    await page.keyboard.press('Tab');
+    const firstKeyboardTarget = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName || null,
+      id: document.activeElement?.id || null,
+      className: document.activeElement?.className || null,
+      isSkipLink: !!document.activeElement?.matches('a.skip-link[href="#main-content"]')
+    }));
+    if (!firstKeyboardTarget.isSkipLink) {
+      throw new Error('Skip navigation must be the first keyboard target: ' +
+        JSON.stringify(firstKeyboardTarget));
     }
     await skipLink.focus();
     if (!(await skipLink.evaluate(node => document.activeElement === node))) {
