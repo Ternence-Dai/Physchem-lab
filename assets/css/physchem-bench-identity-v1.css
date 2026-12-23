@@ -184,7 +184,7 @@ body[data-workspace="physchem"].pc-bench #experimentNote::placeholder{color:#7d8
   body[data-workspace="physchem"].pc-bench #main-content{left:0!important}
   body[data-workspace="physchem"].pc-bench #experimentSidebar{
     top:auto!important;left:0!important;right:0;width:auto!important;
-    min-width:0!important;max-width:none!important;height:min(64dvh,560px)!important;
+    min-width:0!important;max-width:none!important;height:min(78dvh,680px)!important;
     border-right:0!important;border-top:2px solid var(--pc-amber)!important;
     border-radius:14px 14px 0 0;z-index:85!important;
     transform:translateY(0);
