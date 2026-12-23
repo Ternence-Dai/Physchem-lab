@@ -441,7 +441,10 @@ const fs = require('node:fs');
       const height = Math.min(canvas.height, 520);
       const bytes = context.getImageData(0, 0, width, height).data;
       let hash = 2166136261;
-      for (let i = 0; i < bytes.length; i += 32) {
+      // Hash every pixel rather than sampling one pixel in eight. Small
+      // moving objects (for example the projectile marker) can pass between
+      // a sparse sampling grid and produce a false "static animation" result.
+      for (let i = 0; i < bytes.length; i += 4) {
         hash ^= bytes[i];
         hash = Math.imul(hash, 16777619);
         hash ^= bytes[i + 1];
@@ -457,6 +460,11 @@ const fs = require('node:fs');
       if (await item.count() !== 1) throw new Error('Animated experiment is missing or duplicated: ' + name);
       await item.click();
       await page.waitForFunction(expected => document.querySelector('#et')?.textContent === expected, name);
+      await page.waitForFunction(() =>
+        document.querySelector('#simulationStatus')?.textContent === '运行中',
+        undefined,
+        { timeout: 5000 }
+      );
       const frames = [];
       for (let sample = 0; sample < 3; sample++) {
         await page.waitForTimeout(280);
