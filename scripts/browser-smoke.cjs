@@ -327,20 +327,38 @@ const fs = require('node:fs');
           path:'artifacts/physchem-archive-comparison-mobile.png'
         });
         await page.setViewportSize({width:1440,height:1000});
-        await page.waitForFunction(() => {
-          const canvas=document.querySelector('#cv');
-          const host=document.querySelector('#sw');
-          if(!canvas||!host)return false;
-          const rect=host.getBoundingClientRect();
-          const dpr=Math.min(window.devicePixelRatio||1,2);
-          // resize() floors the CSS-pixel dimensions before applying DPR.
-          // Mirror that order here; multiplying the fractional host size first
-          // can differ by one or more backing-store pixels after viewport changes.
-          const cssWidth=Math.floor(rect.width);
-          const cssHeight=Math.floor(rect.height);
-          return canvas.width===Math.floor(cssWidth*dpr) &&
-            canvas.height===Math.floor(cssHeight*dpr);
-        }, undefined, {timeout:10000});
+        // Explicitly dispatch resize after the viewport transition. The app
+        // debounces its resize handler, so this guarantees the browser test
+        // exercises the same code path as a real orientation/viewport change.
+        await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+        try {
+          await page.waitForFunction(() => {
+            const canvas=document.querySelector('#cv');
+            const host=document.querySelector('#sw');
+            if(!canvas||!host)return false;
+            const rect=host.getBoundingClientRect();
+            const dpr=Math.min(window.devicePixelRatio||1,2);
+            // resize() floors CSS dimensions before applying DPR.
+            const cssWidth=Math.floor(rect.width);
+            const cssHeight=Math.floor(rect.height);
+            return canvas.width===Math.floor(cssWidth*dpr) &&
+              canvas.height===Math.floor(cssHeight*dpr);
+          }, undefined, {timeout:10000});
+        } catch (error) {
+          const state=await page.evaluate(() => {
+            const canvas=document.querySelector('#cv');
+            const host=document.querySelector('#sw');
+            const rect=host?.getBoundingClientRect();
+            const dpr=Math.min(window.devicePixelRatio||1,2);
+            return {
+              viewport:{width:innerWidth,height:innerHeight,dpr},
+              host:rect?{width:rect.width,height:rect.height}:null,
+              canvas:canvas?{width:canvas.width,height:canvas.height,styleWidth:canvas.style.width,styleHeight:canvas.style.height}:null,
+              expected:rect?{width:Math.floor(Math.floor(rect.width)*dpr),height:Math.floor(Math.floor(rect.height)*dpr)}:null
+            };
+          });
+          throw new Error('Canvas did not resize after returning to desktop viewport: '+JSON.stringify(state)+'; '+error.message);
+        }
         await page.waitForFunction(() => {
           const canvas=document.querySelector('#cv');
           const context=canvas?.getContext('2d');
