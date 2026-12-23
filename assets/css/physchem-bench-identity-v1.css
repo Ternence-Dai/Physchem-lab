@@ -300,3 +300,9 @@ body[data-workspace="physchem"] .pc-apparatus__item b{
     align-self:start!important;
   }
 }
+
+/* The open archive drawer is modal relative to the fixed instrument rail.
+   Keep its header actions above the rail so the close control remains reachable. */
+body[data-workspace="physchem"] aside#dr.dr.on{
+  z-index:95!important;
+}
