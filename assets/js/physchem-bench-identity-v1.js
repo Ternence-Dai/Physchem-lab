@@ -183,7 +183,12 @@
     if (!sidebar || !main || !panels) return null;
 
     var rail = buildRail(doc);
-    body.insertBefore(rail, body.firstChild);
+    var skipLink = body.querySelector('a.skip-link[href="#main-content"]');
+    if (skipLink && skipLink.parentNode === body) {
+      body.insertBefore(rail, skipLink.nextSibling);
+    } else {
+      body.insertBefore(rail, body.firstChild);
+    }
     body.classList.add('pc-bench');
 
     var bench = doc.getElementById('sw');
