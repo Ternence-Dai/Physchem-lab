@@ -522,6 +522,21 @@ const fs = require('node:fs');
     if (await menu.getAttribute('aria-expanded') !== 'true') {
       throw new Error('Mobile experiment drawer did not open accessibly');
     }
+    const openedRack = await page.evaluate(() => {
+      const sidebar = document.querySelector('#experimentSidebar');
+      const rect = sidebar?.getBoundingClientRect();
+      return {
+        collapsed:document.body.classList.contains('pc-rack-collapsed'),
+        railPressed:document.querySelector('#pcRail-rack')?.getAttribute('aria-pressed'),
+        top:rect?.top ?? null,
+        bottom:rect?.bottom ?? null,
+        viewportHeight:innerHeight
+      };
+    });
+    if (openedRack.collapsed || openedRack.railPressed !== 'true' ||
+        openedRack.bottom <= 0 || openedRack.top >= openedRack.viewportHeight) {
+      throw new Error('Mobile drawer ARIA and bench-rail states disagree or drawer is off-screen: '+JSON.stringify(openedRack));
+    }
     const lastMobileExperiment = page.locator('#lst .it').nth(107);
     const experimentList = page.locator('#lst');
     // The catalogue is its own scroll container inside the bottom mobile
