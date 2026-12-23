@@ -522,6 +522,13 @@ const fs = require('node:fs');
     if (await menu.getAttribute('aria-expanded') !== 'true') {
       throw new Error('Mobile experiment drawer did not open accessibly');
     }
+    await page.waitForFunction(() => {
+      const sidebar = document.querySelector('#experimentSidebar');
+      const rect = sidebar?.getBoundingClientRect();
+      return !document.body.classList.contains('pc-rack-collapsed') &&
+        document.querySelector('#pcRail-rack')?.getAttribute('aria-pressed') === 'true' &&
+        rect && rect.bottom > 0 && rect.top < innerHeight;
+    }, undefined, { timeout: 5000 });
     const openedRack = await page.evaluate(() => {
       const sidebar = document.querySelector('#experimentSidebar');
       const rect = sidebar?.getBoundingClientRect();
@@ -592,10 +599,13 @@ const fs = require('node:fs');
     // state and the drawer's actual visibility synchronized in both directions.
     const rackRail = page.locator('#pcRail-rack');
     await rackRail.click();
-    await page.waitForFunction(() =>
-      !document.body.classList.contains('pc-rack-collapsed') &&
-      document.querySelector('#mobileMenu')?.getAttribute('aria-expanded') === 'true'
-    );
+    await page.waitForFunction(() => {
+      const sidebar = document.querySelector('#experimentSidebar');
+      const rect = sidebar?.getBoundingClientRect();
+      return !document.body.classList.contains('pc-rack-collapsed') &&
+        document.querySelector('#mobileMenu')?.getAttribute('aria-expanded') === 'true' &&
+        rect && rect.bottom > 0 && rect.top < innerHeight;
+    }, undefined, { timeout: 5000 });
     const railOpened = await page.locator('#experimentSidebar').boundingBox();
     if (!railOpened || railOpened.y + railOpened.height <= 0 || railOpened.y >= 844) {
       throw new Error('Bench rail opened state left the mobile experiment rack off-screen: ' + JSON.stringify(railOpened));
