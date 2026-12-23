@@ -437,8 +437,11 @@ const fs = require('node:fs');
     const frameSignature = async () => page.locator('#cv').evaluate(canvas => {
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Canvas 2D context is unavailable during animation test');
-      const width = Math.min(canvas.width, 900);
-      const height = Math.min(canvas.height, 520);
+      // Animated objects can travel into the lower part of the tall
+      // experiment scope. Hash the complete backing bitmap rather than a
+      // fixed 900x520 crop that can miss the moving trajectory marker.
+      const width = canvas.width;
+      const height = canvas.height;
       const bytes = context.getImageData(0, 0, width, height).data;
       let hash = 2166136261;
       // Hash every pixel rather than sampling one pixel in eight. Small
