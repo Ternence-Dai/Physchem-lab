@@ -146,8 +146,10 @@ test('overview CSS allows inline hiding of experiment panels and cache versions 
   assert.ok(layoutRule.includes('display:grid;'));
   assert.equal(layoutRule.includes('display:grid!important'), false);
   assert.ok(indexHtml.includes('instrument-workbench-v3.css?v=20261222-bench-dock-v1'));
-  assert.ok(serviceWorker.includes("const CACHE = 'physchem-v21'"));
+  assert.ok(indexHtml.includes('physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1'));
+  assert.ok(serviceWorker.includes("const CACHE = 'physchem-v22'"));
   assert.ok(serviceWorker.includes('./assets/css/instrument-workbench-v3.css?v=20261222-bench-dock-v1'));
+  assert.ok(serviceWorker.includes('./assets/css/physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1'));
 });
 
 test('the channel panel does not resize its charts while hidden', () => {
