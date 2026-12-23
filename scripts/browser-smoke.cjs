@@ -41,63 +41,128 @@ const fs = require('node:fs');
         viewport: innerWidth
       };
     });
+    // Lock the desktop acceptance viewport after navigation and app boot.
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const instrumentLayout = await page.evaluate(() => {
       const workspace = document.querySelector('#main-content');
       const stage = document.querySelector('#sw');
-      const controls = document.querySelector('.bt2');
-      const notes = document.querySelector('.lab-notebook');
+      const dock = document.querySelector('.bt2');
+      const sidebar = document.querySelector('#experimentSidebar');
+      const notebook = document.querySelector('.lab-notebook');
       const css = node => getComputedStyle(node);
-      const box = node => { const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width,top:r.top,bottom:r.bottom}; };
+      const box = node => {
+        const r = node.getBoundingClientRect();
+        return { left:r.left, right:r.right, width:r.width, top:r.top, bottom:r.bottom };
+      };
+      const panels = [...dock.querySelectorAll('.pnl')];
       return {
-        main:box(workspace),stage:box(stage),controls:box(controls),notes:box(notes),
-        grid:css(controls).display,areas:css(controls).gridTemplateAreas,
-        panel1:box(controls.querySelector('.p1')),panel2:box(controls.querySelector('.p2')),
-        panel3:box(controls.querySelector('.p3'))
+        viewport: { width:innerWidth, height:innerHeight, devicePixelRatio },
+        main:box(workspace), stage:box(stage), dock:box(dock), sidebar:box(sidebar),
+        dockPosition:css(dock).position,
+        dockAreas:css(dock).gridTemplateAreas,
+        dockWidthVariable:css(document.body).getPropertyValue('--pc-dock-w').trim(),
+        mainOverflowY:css(workspace).overflowY,
+        panels:panels.map(box),
+        notebookPosition:css(notebook).position,
+        notebookVisibility:css(notebook).visibility
       };
     });
-    if (instrumentLayout.grid !== 'grid' ||
-        !instrumentLayout.areas.includes('controls') ||
-        !instrumentLayout.areas.includes('results') ||
-        instrumentLayout.stage.width < instrumentLayout.main.width * .85 ||
-        instrumentLayout.panel1.right > instrumentLayout.panel2.left + 2 ||
-        instrumentLayout.panel3.top < instrumentLayout.panel2.bottom - 2) {
-      throw new Error('PhysChem instrument workbench grid did not separate simulation, controls, results and tutor: ' +
+    const dockWidth = Number.parseFloat(instrumentLayout.dockWidthVariable);
+    const panels = instrumentLayout.panels;
+    const benchShellValid =
+      instrumentLayout.dockPosition === 'fixed' &&
+      Number.isFinite(dockWidth) &&
+      Math.abs(instrumentLayout.dock.width - dockWidth) <= 3 &&
+      Math.abs(instrumentLayout.dock.right - instrumentLayout.viewport.width) <= 2 &&
+      instrumentLayout.main.right <= instrumentLayout.dock.left + 2 &&
+      instrumentLayout.main.left >= instrumentLayout.sidebar.right - 1 &&
+      instrumentLayout.main.width >= instrumentLayout.viewport.width * 0.45 &&
+      instrumentLayout.stage.left >= instrumentLayout.main.left - 2 &&
+      instrumentLayout.stage.right <= instrumentLayout.main.right + 2 &&
+      instrumentLayout.dockAreas.includes('controls') &&
+      instrumentLayout.dockAreas.includes('results') &&
+      instrumentLayout.dockAreas.includes('tutor') &&
+      panels.length === 3 &&
+      panels[0].top < panels[1].top &&
+      panels[1].top < panels[2].top &&
+      panels.every(panel => Math.abs(panel.left - panels[0].left) <= 2);
+    if (!benchShellValid) {
+      throw new Error('PhysChem desktop bench must keep the experiment rack, simulation canvas and fixed right instrument dock in separate regions: ' +
         JSON.stringify(instrumentLayout));
     }
 
     if (Math.abs(physchemGeometry.sidebarRight - physchemGeometry.mainLeft) > 1 ||
         physchemGeometry.mainStyleLeft !== '296px' ||
         physchemGeometry.mainMarginLeft !== '0px' ||
-        physchemGeometry.mainWidth < physchemGeometry.viewport * 0.75) {
-      throw new Error('PhysChem main panel is still offset from the experiment rail: ' + JSON.stringify(physchemGeometry));
+        physchemGeometry.mainWidth < physchemGeometry.viewport * 0.45) {
+      throw new Error('PhysChem main panel is still offset from the experiment rack: ' + JSON.stringify(physchemGeometry));
     }
+
     const instrumentWorkspace = await page.evaluate(() => {
       const main = document.querySelector('#main-content');
       const canvas = document.querySelector('#sw');
-      const controls = document.querySelector('.bt2');
-      const panels = [...(controls?.querySelectorAll('.pnl') || [])];
-      const canvasBox = canvas?.getBoundingClientRect();
-      const controlBox = controls?.getBoundingClientRect();
+      const dock = document.querySelector('.bt2');
+      const panels = [...dock.querySelectorAll('.pnl')];
       const notebook = document.querySelector('.lab-notebook');
+      const canvasBox = canvas.getBoundingClientRect();
+      const mainBox = main.getBoundingClientRect();
+      const dockBox = dock.getBoundingClientRect();
       return {
         scrollable: getComputedStyle(main).overflowY === 'auto',
-        controlsGrid: getComputedStyle(controls).display === 'grid',
-        canvasAboveControls: !!canvasBox && !!controlBox && canvasBox.bottom <= controlBox.top + 2,
-        allPanelsInFlow: panels.length === 3 && panels.every(node => getComputedStyle(node).position === 'relative'),
-        notebookBelowControls: !!notebook && !!controlBox && notebook.getBoundingClientRect().top >= controlBox.bottom - 2
+        canvasContainedInBench: canvasBox.left >= mainBox.left - 2 && canvasBox.right <= mainBox.right + 2,
+        dockFixed: getComputedStyle(dock).position === 'fixed',
+        dockWithinViewport: dockBox.right <= innerWidth + 2 && dockBox.left >= mainBox.right - 2,
+        panelBoxes: panels.map(node => {
+          const r = node.getBoundingClientRect();
+          return {top:r.top,bottom:r.bottom,height:r.height,minHeight:getComputedStyle(node).minHeight};
+        }),
+        panelsStacked: panels.length === 3 &&
+          panels[0].getBoundingClientRect().top < panels[1].getBoundingClientRect().top &&
+          panels[1].getBoundingClientRect().top < panels[2].getBoundingClientRect().top,
+        notebookDrawer: getComputedStyle(notebook).position === 'fixed' &&
+          getComputedStyle(notebook).visibility === 'hidden'
       };
     });
-    if (!instrumentWorkspace.scrollable || !instrumentWorkspace.controlsGrid ||
-        !instrumentWorkspace.canvasAboveControls || !instrumentWorkspace.allPanelsInFlow ||
-        !instrumentWorkspace.notebookBelowControls) {
-      throw new Error('PhysChem instrument canvas/control workflow is still compressed or overlapping: ' + JSON.stringify(instrumentWorkspace));
+    if (!instrumentWorkspace.scrollable || !instrumentWorkspace.canvasContainedInBench ||
+        !instrumentWorkspace.dockFixed || !instrumentWorkspace.dockWithinViewport ||
+        !instrumentWorkspace.panelsStacked || !instrumentWorkspace.notebookDrawer) {
+      throw new Error('PhysChem desktop bench dock or notebook drawer overlaps the simulation workspace: ' +
+        JSON.stringify(instrumentWorkspace));
     }
 
+    // Test the initial keyboard entry point on the default overview route.
+    // This smoke reaches the experiment route first to validate the right dock;
+    // route restoration may legitimately move focus into the selected bench.
+    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForFunction(() =>
+      !!document.querySelector('a.skip-link[href="#main-content"]') &&
+      !!document.querySelector('#experimentSidebar') &&
+      !!document.querySelector('#main-content'),
+    undefined, { timeout: 15000 });
+    await page.evaluate(() => {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+    });
     const skipLink = page.locator('a.skip-link[href="#main-content"]');
     if (await skipLink.count() !== 1) throw new Error('Keyboard skip-navigation link is missing');
+    // Validate real keyboard traversal rather than inferring focus order from
+    // layout visibility. A skip link is intentionally translated off-canvas
+    // until focus; its DOM rect is still a valid keyboard target.
     await page.keyboard.press('Tab');
-    if (!(await page.evaluate(() => document.activeElement?.classList.contains('skip-link')))) {
-      throw new Error('Skip navigation is not the first keyboard focus target');
+    const firstKeyboardTarget = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName || null,
+      id: document.activeElement?.id || null,
+      className: document.activeElement?.className || null,
+      isSkipLink: !!document.activeElement?.matches('a.skip-link[href="#main-content"]')
+    }));
+    if (!firstKeyboardTarget.isSkipLink) {
+      throw new Error('Skip navigation must be the first keyboard target: ' +
+        JSON.stringify(firstKeyboardTarget));
+    }
+    await skipLink.focus();
+    if (!(await skipLink.evaluate(node => document.activeElement === node))) {
+      throw new Error('Skip navigation cannot receive keyboard focus');
     }
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.activeElement?.id === 'main-content');
@@ -262,15 +327,38 @@ const fs = require('node:fs');
           path:'artifacts/physchem-archive-comparison-mobile.png'
         });
         await page.setViewportSize({width:1440,height:1000});
-        await page.waitForFunction(() => {
-          const canvas=document.querySelector('#cv');
-          const host=document.querySelector('#sw');
-          if(!canvas||!host)return false;
-          const rect=host.getBoundingClientRect();
-          const dpr=Math.min(window.devicePixelRatio||1,2);
-          return canvas.width===Math.floor(rect.width*dpr) &&
-            canvas.height===Math.floor(rect.height*dpr);
-        }, undefined, {timeout:10000});
+        // Explicitly dispatch resize after the viewport transition. The app
+        // debounces its resize handler, so this guarantees the browser test
+        // exercises the same code path as a real orientation/viewport change.
+        await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+        try {
+          await page.waitForFunction(() => {
+            const canvas=document.querySelector('#cv');
+            const host=document.querySelector('#sw');
+            if(!canvas||!host)return false;
+            const rect=host.getBoundingClientRect();
+            const dpr=Math.min(window.devicePixelRatio||1,2);
+            // resize() floors CSS dimensions before applying DPR.
+            const cssWidth=Math.floor(rect.width);
+            const cssHeight=Math.floor(rect.height);
+            return canvas.width===Math.floor(cssWidth*dpr) &&
+              canvas.height===Math.floor(cssHeight*dpr);
+          }, undefined, {timeout:10000});
+        } catch (error) {
+          const state=await page.evaluate(() => {
+            const canvas=document.querySelector('#cv');
+            const host=document.querySelector('#sw');
+            const rect=host?.getBoundingClientRect();
+            const dpr=Math.min(window.devicePixelRatio||1,2);
+            return {
+              viewport:{width:innerWidth,height:innerHeight,dpr},
+              host:rect?{width:rect.width,height:rect.height}:null,
+              canvas:canvas?{width:canvas.width,height:canvas.height,styleWidth:canvas.style.width,styleHeight:canvas.style.height}:null,
+              expected:rect?{width:Math.floor(Math.floor(rect.width)*dpr),height:Math.floor(Math.floor(rect.height)*dpr)}:null
+            };
+          });
+          throw new Error('Canvas did not resize after returning to desktop viewport: '+JSON.stringify(state)+'; '+error.message);
+        }
         await page.waitForFunction(() => {
           const canvas=document.querySelector('#cv');
           const context=canvas?.getContext('2d');
@@ -349,11 +437,17 @@ const fs = require('node:fs');
     const frameSignature = async () => page.locator('#cv').evaluate(canvas => {
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Canvas 2D context is unavailable during animation test');
-      const width = Math.min(canvas.width, 900);
-      const height = Math.min(canvas.height, 520);
+      // Animated objects can travel into the lower part of the tall
+      // experiment scope. Hash the complete backing bitmap rather than a
+      // fixed 900x520 crop that can miss the moving trajectory marker.
+      const width = canvas.width;
+      const height = canvas.height;
       const bytes = context.getImageData(0, 0, width, height).data;
       let hash = 2166136261;
-      for (let i = 0; i < bytes.length; i += 32) {
+      // Hash every pixel rather than sampling one pixel in eight. Small
+      // moving objects (for example the projectile marker) can pass between
+      // a sparse sampling grid and produce a false "static animation" result.
+      for (let i = 0; i < bytes.length; i += 4) {
         hash ^= bytes[i];
         hash = Math.imul(hash, 16777619);
         hash ^= bytes[i + 1];
@@ -369,6 +463,11 @@ const fs = require('node:fs');
       if (await item.count() !== 1) throw new Error('Animated experiment is missing or duplicated: ' + name);
       await item.click();
       await page.waitForFunction(expected => document.querySelector('#et')?.textContent === expected, name);
+      await page.waitForFunction(() =>
+        document.querySelector('#simulationStatus')?.textContent === '运行中',
+        undefined,
+        { timeout: 5000 }
+      );
       const frames = [];
       for (let sample = 0; sample < 3; sample++) {
         await page.waitForTimeout(280);
@@ -423,10 +522,99 @@ const fs = require('node:fs');
     if (await menu.getAttribute('aria-expanded') !== 'true') {
       throw new Error('Mobile experiment drawer did not open accessibly');
     }
-    await page.locator('#lst .it').nth(107).click();
+    await page.waitForFunction(() => {
+      const sidebar = document.querySelector('#experimentSidebar');
+      const rect = sidebar?.getBoundingClientRect();
+      return !document.body.classList.contains('pc-rack-collapsed') &&
+        document.querySelector('#pcRail-rack')?.getAttribute('aria-pressed') === 'true' &&
+        rect && rect.bottom > 0 && rect.top < innerHeight;
+    }, undefined, { timeout: 5000 });
+    const openedRack = await page.evaluate(() => {
+      const sidebar = document.querySelector('#experimentSidebar');
+      const rect = sidebar?.getBoundingClientRect();
+      return {
+        collapsed:document.body.classList.contains('pc-rack-collapsed'),
+        railPressed:document.querySelector('#pcRail-rack')?.getAttribute('aria-pressed'),
+        top:rect?.top ?? null,
+        bottom:rect?.bottom ?? null,
+        viewportHeight:innerHeight
+      };
+    });
+    if (openedRack.collapsed || openedRack.railPressed !== 'true' ||
+        openedRack.bottom <= 0 || openedRack.top >= openedRack.viewportHeight) {
+      throw new Error('Mobile drawer ARIA and bench-rail states disagree or drawer is off-screen: '+JSON.stringify(openedRack));
+    }
+    const lastMobileExperiment = page.locator('#lst .it').nth(107);
+    const experimentList = page.locator('#lst');
+    // The catalogue is its own scroll container inside the bottom mobile
+    // drawer. Scroll that container explicitly before the pointer action;
+    // window scrolling alone cannot bring its last item into the viewport.
+    await experimentList.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await lastMobileExperiment.scrollIntoViewIfNeeded();
+    try {
+      await page.waitForFunction(() => {
+        const list = document.querySelector('#lst');
+        const item = list?.querySelectorAll('.it')[107];
+        if (!list || !item) return false;
+        const listRect = list.getBoundingClientRect();
+        const itemRect = item.getBoundingClientRect();
+        const visibleTop = Math.max(listRect.top, 0);
+        const visibleBottom = Math.min(listRect.bottom, innerHeight);
+        return itemRect.top >= visibleTop && itemRect.bottom <= visibleBottom &&
+          itemRect.top >= listRect.top && itemRect.bottom <= listRect.bottom;
+      }, undefined, { timeout: 5000 });
+    } catch (error) {
+      const layout = await page.evaluate(() => {
+        const sidebar = document.querySelector('#experimentSidebar');
+        const list = document.querySelector('#lst');
+        const item = list?.querySelectorAll('.it')[107];
+        const rect = node => {
+          if (!node) return null;
+          const r = node.getBoundingClientRect();
+          const style = getComputedStyle(node);
+          return {
+            top:r.top,bottom:r.bottom,height:r.height,scrollTop:node.scrollTop,
+            scrollHeight:node.scrollHeight,clientHeight:node.clientHeight,
+            display:style.display,visibility:style.visibility,overflowY:style.overflowY,
+            transform:style.transform
+          };
+        };
+        return {
+          viewport:{width:innerWidth,height:innerHeight},
+          body:{classes:document.body.className},
+          sidebar:rect(sidebar),
+          list:rect(list),
+          item:rect(item),
+          menuExpanded:document.querySelector('#mobileMenu')?.getAttribute('aria-expanded'),
+          rackToggle:document.querySelector('[data-pc-rack-toggle]')?.outerHTML?.slice(0,300)||null
+        };
+      });
+      throw new Error('Mobile experiment rack did not reveal its last catalogue item: '+JSON.stringify(layout)+'; '+error.message);
+    }
+    await lastMobileExperiment.click({ timeout: 5000 });
     if (await menu.getAttribute('aria-expanded') !== 'false') {
       throw new Error('Selecting a mobile experiment did not close the drawer');
     }
+    // The instrument-rail rack control must keep the mobile menu's accessible
+    // state and the drawer's actual visibility synchronized in both directions.
+    const rackRail = page.locator('#pcRail-rack');
+    await rackRail.click();
+    await page.waitForFunction(() => {
+      const sidebar = document.querySelector('#experimentSidebar');
+      const rect = sidebar?.getBoundingClientRect();
+      return !document.body.classList.contains('pc-rack-collapsed') &&
+        document.querySelector('#mobileMenu')?.getAttribute('aria-expanded') === 'true' &&
+        rect && rect.bottom > 0 && rect.top < innerHeight;
+    }, undefined, { timeout: 5000 });
+    const railOpened = await page.locator('#experimentSidebar').boundingBox();
+    if (!railOpened || railOpened.y + railOpened.height <= 0 || railOpened.y >= 844) {
+      throw new Error('Bench rail opened state left the mobile experiment rack off-screen: ' + JSON.stringify(railOpened));
+    }
+    await rackRail.click();
+    await page.waitForFunction(() =>
+      document.body.classList.contains('pc-rack-collapsed') &&
+      document.querySelector('#mobileMenu')?.getAttribute('aria-expanded') === 'false'
+    );
     const mobileCanvas = await page.locator('#cv').evaluate(canvas => ({
       width: canvas.width,
       height: canvas.height,

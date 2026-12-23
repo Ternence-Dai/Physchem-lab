@@ -183,7 +183,12 @@
     if (!sidebar || !main || !panels) return null;
 
     var rail = buildRail(doc);
-    body.insertBefore(rail, body.firstChild);
+    var skipLink = body.querySelector('a.skip-link[href="#main-content"]');
+    if (skipLink && skipLink.parentNode === body) {
+      body.insertBefore(rail, skipLink.nextSibling);
+    } else {
+      body.insertBefore(rail, body.firstChild);
+    }
     body.classList.add('pc-bench');
 
     var bench = doc.getElementById('sw');
@@ -284,6 +289,14 @@
         var collapsed = nextToggleState(!body.classList.contains('pc-rack-collapsed')) === false;
         body.classList.toggle('pc-rack-collapsed', collapsed);
         sidebar.classList.toggle('open', !collapsed);
+        // The legacy mobile control and the bench rail are two entry points
+        // for the same rack. Reflect rail toggles in the mobile control too.
+        var mobileMenu = doc.getElementById('mobileMenu');
+        if (mobileMenu) mobileMenu.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        var backdrop = doc.getElementById('sidebarBackdrop');
+        var isNarrowNow = typeof global.matchMedia === 'function' &&
+          global.matchMedia('(max-width: 760px)').matches;
+        if (backdrop && isNarrowNow) backdrop.classList.toggle('show', !collapsed);
       } else if (action === 'bench') {
         main.scrollTop = 0;
         var benchEl = doc.getElementById('sw');

@@ -26,24 +26,52 @@ function assertExactKeys(value, expected, label) {
 }
 
 
+function copyDenseArray(value, size, label) {
+  const shapeLabel = label === "components" ? "dense array" : "dense matrix";
+  if (!Array.isArray(value) || value.length !== size) {
+    throw new RangeError(label + " must be a dense array matching the component count");
+  }
+  try {
+    if (Object.getPrototypeOf(value) !== Array.prototype) {
+      throw new TypeError(label + " must be a standard dense array");
+    }
+    const keys = Reflect.ownKeys(value);
+    if (keys.length < size + 1) {
+      throw new TypeError(label + " must be a " + shapeLabel + " of own data values");
+    }
+    if (keys.length > size + 1) {
+      throw new TypeError(label + " must not contain extra properties");
+    }
+    const copy = [];
+    for (let index = 0; index < size; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor) {
+        throw new TypeError(label + " must be a " + shapeLabel + " of own data values");
+      }
+      if (!descriptor.enumerable ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new TypeError(label + " must contain only own data values");
+      }
+      copy.push(descriptor.value);
+    }
+    return copy;
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) throw error;
+    throw new TypeError(label + " must contain only inspectable own data values");
+  }
+}
+
 function validateCorrelationMatrix(value, size) {
   if (!Array.isArray(value) || value.length !== size) {
     throw new RangeError("correlationMatrix must be a square matrix matching the component count");
   }
 
-  const matrix = [];
-  for (let rowIndex = 0; rowIndex < size; rowIndex += 1) {
-    const row = value[rowIndex];
-    if (!Array.isArray(row) || row.length !== size) {
-      throw new RangeError("correlationMatrix must be a square matrix matching the component count");
-    }
-    const normalizedRow = [];
-    for (let columnIndex = 0; columnIndex < size; columnIndex += 1) {
-      const descriptor = Object.getOwnPropertyDescriptor(row, String(columnIndex));
-      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
-        throw new TypeError("correlationMatrix must be a dense matrix of own data values");
-      }
-      const coefficient = descriptor.value;
+  const rows = copyDenseArray(value, size, "correlationMatrix");
+  const matrix = rows.map((row, rowIndex) => {
+    const entries = copyDenseArray(
+      row, size, "correlationMatrix row " + rowIndex
+    );
+    return entries.map((coefficient, columnIndex) => {
       if (typeof coefficient !== "number" || !Number.isFinite(coefficient) ||
           coefficient < -1 || coefficient > 1) {
         throw new RangeError("correlationMatrix coefficients must be finite numbers from -1 to 1");
@@ -51,10 +79,9 @@ function validateCorrelationMatrix(value, size) {
       if (rowIndex === columnIndex && coefficient !== 1) {
         throw new RangeError("correlationMatrix diagonal coefficients must equal 1");
       }
-      normalizedRow.push(coefficient);
-    }
-    matrix.push(normalizedRow);
-  }
+      return coefficient;
+    });
+  });
 
   for (let row = 0; row < size; row += 1) {
     for (let column = row + 1; column < size; column += 1) {
@@ -135,10 +162,6 @@ export function propagateStandardUncertainty(input) {
   const coverageFactor = Object.prototype.hasOwnProperty.call(input, "coverageFactor")
     ? ownDataValue(input, "coverageFactor", "input")
     : 2;
-  const hasCorrelationMatrix = Object.prototype.hasOwnProperty.call(input, "correlationMatrix");
-  const correlation = hasCorrelationMatrix
-    ? validateCorrelationMatrix(ownDataValue(input, "correlationMatrix", "input"), components.length)
-    : null;
 
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError("value must be a finite number");
@@ -146,19 +169,27 @@ export function propagateStandardUncertainty(input) {
   if (!Array.isArray(components) || components.length < 1 || components.length > 100) {
     throw new RangeError("components must contain between 1 and 100 independent input quantities");
   }
+  // Copy every component through own data descriptors before reading any
+  // indexed value. Sparse slots, accessor-backed entries and hidden metadata
+  // are rejected without executing caller-provided getters.
+  const componentValues = copyDenseArray(components, components.length, "components");
   if (typeof coverageFactor !== "number" || !Number.isFinite(coverageFactor) || coverageFactor <= 0) {
     throw new RangeError("coverageFactor must be a finite positive number");
   }
+
+  // Validate component container shape before looking at correlation data so
+  // malformed primary inputs fail deterministically at their own boundary.
+  const hasCorrelationMatrix = Object.prototype.hasOwnProperty.call(input, "correlationMatrix");
+  const correlation = hasCorrelationMatrix
+    ? validateCorrelationMatrix(ownDataValue(input, "correlationMatrix", "input"), componentValues.length)
+    : null;
 
   const names = new Set();
   const validated = [];
   const contributions = [];
 
-  for (let index = 0; index < components.length; index += 1) {
-    if (!Object.prototype.hasOwnProperty.call(components, index)) {
-      throw new TypeError("components must be a dense array");
-    }
-    const component = components[index];
+  for (let index = 0; index < componentValues.length; index += 1) {
+    const component = componentValues[index];
     assertPlainRecord(component, "components[" + index + "]");
     assertExactKeys(component, ["name", "sensitivity", "standardUncertainty"], "components[" + index + "]");
 

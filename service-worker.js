@@ -2,7 +2,7 @@
 
 // Physchem Lab PWA: cache public application assets only. Experiment runs,
 // measurements, notebook content and future instrument/API payloads are network-only.
-const CACHE = 'physchem-v15';
+const CACHE = 'physchem-v22';
 const PRECACHE = [
   './',
   './index.html',
@@ -19,7 +19,7 @@ const PRECACHE = [
   './assets/css/experiment-notebook-v9.css',
   './assets/css/physchem-lab-workspace.css',
   './assets/css/physchem-control-room-v2.css',
-  './assets/css/instrument-workbench-v3.css?v=20261214-overview-scope-v1',
+  './assets/css/instrument-workbench-v3.css?v=20261222-bench-dock-v1',
   './assets/css/reference-platform-v4.css',
   './assets/css/nist-webbook-reference-v1.css',
   './assets/css/archive-comparison-v1.css',
@@ -28,12 +28,12 @@ const PRECACHE = [
   './assets/js/vendor/echarts.min.js',
   './assets/js/blackbody-challenge.js',
   './assets/js/photoelectric-challenge.js',
-  './assets/js/multichannel-panel.js?v=20261216-deep-check-v1',
+  './assets/js/multichannel-panel.js?v=20261222-bench-dock-stack-v1',
   './assets/js/multichannel-panel.js',
   './assets/js/blackbody-surface.js',
   './assets/css/multichannel-panel.css?v=20261216-channel-legend-v1',
   './assets/css/multichannel-panel.css',
-  './assets/js/legacy-app.js?v=20261216-deep-check-v1',
+  './assets/js/legacy-app.js?v=20261222-bench-dock-stack-v1',
   './assets/js/legacy-app.js',
   './assets/js/primary-demos.js',
   './assets/css/primary-zone.css',
@@ -47,7 +47,7 @@ const PRECACHE = [
   './src/domain/parameter-unit-review.js',
   './assets/js/nist-webbook-reference-v1.js',
   './assets/js/pwa-install-prompt.js',
-  './assets/css/physchem-bench-identity-v1.css?v=20261216-deep-check-v1',
+  './assets/css/physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1',
   './assets/css/physchem-bench-identity-v1.css',
   './assets/js/physchem-bench-identity-v1.js?v=20261216-bench-deep-v2',
   './assets/js/physchem-bench-identity-v1.js'

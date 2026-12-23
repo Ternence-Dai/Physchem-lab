@@ -13,15 +13,15 @@ const js = read('assets/js/physchem-bench-identity-v1.js');
 const worker = read('service-worker.js');
 const verify = read('scripts/verify.cjs');
 
-assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261216-deep-check-v1'),
+assert.ok(html.includes('physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1'),
   'bench identity stylesheet must load versioned');
 assert.match(html, /physchem-bench-identity-v1\.css[^"']*["'][^>]*>\s*<\/head>/s,
   'bench identity layer must be the final stylesheet');
 assert.ok(html.includes('physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'),
   'bench identity script must load versioned');
-assert.ok(worker.includes("const CACHE = 'physchem-v15'"),
+assert.ok(worker.includes("const CACHE = 'physchem-v22'"),
   'service worker cache must be bumped to physchem-v15');
-assert.ok(worker.includes('./assets/css/physchem-bench-identity-v1.css?v=20261216-deep-check-v1') &&
+assert.ok(worker.includes('./assets/css/physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1') &&
   worker.includes('./assets/js/physchem-bench-identity-v1.js?v=20261216-bench-deep-v2'),
   'offline shell must precache the bench identity assets');
 assert.ok(verify.includes("'validate-bench-identity.cjs'"),
@@ -42,6 +42,10 @@ assert.ok(!/multichannel|blackbody3d/.test(js.replace(/four-channel panel[\s\S]*
   'bench JS must not manipulate the overview-only sections');
 assert.ok(css.includes('prefers-reduced-motion:reduce'),
   'bench shell must respect reduced motion');
+assert.ok(css.includes('height:min(78dvh,680px)!important;'),
+  'mobile experiment rack must leave enough vertical space for complete catalogue rows');
+assert.ok(css.includes('pc-rack-collapsed #experimentSidebar'),
+  'mobile experiment rack must have an explicit collapsed state');
 assert.ok(css.includes('visibility:hidden') && css.includes('pc-notebook-open'),
   'notebook slide-over must be hidden (not just off-screen) when closed');
 
@@ -60,8 +64,8 @@ assert.ok(js.includes('button.disabled = view !== \'experiment\''),
   'rail dock/notebook must be honestly disabled in the overview');
 assert.ok(css.includes('.pc-actions{') && css.includes('position:absolute'),
   'action column must sit on the bench face');
-assert.ok(worker.includes('./assets/js/legacy-app.js?v=20261216-deep-check-v1') &&
-  worker.includes('./assets/js/multichannel-panel.js?v=20261216-deep-check-v1'),
+assert.ok(worker.includes('./assets/js/legacy-app.js?v=20261222-bench-dock-stack-v1') &&
+  worker.includes('./assets/js/multichannel-panel.js?v=20261222-bench-dock-stack-v1'),
   'offline shell must precache the versioned deepening assets');
 
 console.log('PhysChem bench identity shell checks passed.');

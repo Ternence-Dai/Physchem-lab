@@ -9,7 +9,7 @@
    owned by syncHomeSections inline display; this layer never sets
    display on those sections. */
 body[data-workspace="physchem"].pc-bench{
-  --pc-rail-h:46px;--pc-rack-w:294px;--pc-dock-w:376px;
+  --pc-rail-h:46px;--pc-rack-w:296px;--pc-dock-w:376px;
   --pc-graphite:#14171c;--pc-graphite-2:#1b1f26;--pc-graphite-3:#22272f;
   --pc-grid-line:rgba(120,160,190,.09);--pc-grid-line-strong:rgba(120,160,190,.16);
   --pc-amber:#f5b942;--pc-cyan:#39d5e8;--pc-ink:#e8eef4;--pc-dim:#9fb0bf;
@@ -131,7 +131,11 @@ body[data-workspace="physchem"].pc-bench .bt2 .pnl input[type="number"]{
     position:fixed;top:var(--pc-rail-h);right:0;bottom:0;width:var(--pc-dock-w);
     z-index:40;overflow-y:auto;margin:0!important;padding:12px!important;
     grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:repeat(3,max-content)!important;
+    grid-auto-rows:max-content!important;
+    grid-auto-flow:row!important;
     grid-template-areas:"controls" "results" "tutor"!important;
+    align-content:start!important;
     background:linear-gradient(180deg,#171b21,#12151a);
     border-left:1px solid #333a45;box-shadow:-14px 0 34px rgba(0,0,0,.35);
     transition:transform .22s ease;
@@ -180,7 +184,7 @@ body[data-workspace="physchem"].pc-bench #experimentNote::placeholder{color:#7d8
   body[data-workspace="physchem"].pc-bench #main-content{left:0!important}
   body[data-workspace="physchem"].pc-bench #experimentSidebar{
     top:auto!important;left:0!important;right:0;width:auto!important;
-    min-width:0!important;max-width:none!important;height:min(64dvh,560px)!important;
+    min-width:0!important;max-width:none!important;height:min(78dvh,680px)!important;
     border-right:0!important;border-top:2px solid var(--pc-amber)!important;
     border-radius:14px 14px 0 0;z-index:85!important;
     transform:translateY(0);
@@ -284,4 +288,25 @@ body[data-workspace="physchem"] .pc-apparatus__item b{
   }
   body[data-workspace="physchem"] .pc-actions__btn{min-height:38px;font-size:12px;padding:5px 4px}
   body[data-workspace="physchem"] .pc-apparatus{max-width:calc(100% - 104px);left:8px;bottom:8px}
+}
+
+
+/* The fixed desktop dock is a vertical stack. The workbench's legacy
+   .p1 min-height:100% belongs to the old inline layout and must not expand
+   the first dock row to the full viewport height. */
+@media(min-width:1181px){
+  body[data-workspace="physchem"].pc-bench .bt2 .p1,
+  body[data-workspace="physchem"].pc-bench .bt2 .p2,
+  body[data-workspace="physchem"].pc-bench .bt2 .p3{
+    min-height:0!important;
+    max-height:none!important;
+    height:auto!important;
+    align-self:start!important;
+  }
+}
+
+/* The open archive drawer is modal relative to the fixed instrument rail.
+   Keep its header actions above the rail so the close control remains reachable. */
+body[data-workspace="physchem"] aside#dr.dr.on{
+  z-index:95!important;
 }

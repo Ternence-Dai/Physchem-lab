@@ -842,12 +842,25 @@ function syncSimulationStatus(){
   }
 }
 function setExperimentSidebarOpen(open){
+  var isOpen=!!open;
   var sidebar=E('experimentSidebar');
   var backdrop=E('sidebarBackdrop');
   var button=E('mobileMenu');
-  if(sidebar)sidebar.classList.toggle('open',!!open);
-  if(backdrop)backdrop.classList.toggle('show',!!open);
-  if(button)button.setAttribute('aria-expanded',open?'true':'false');
+  if(sidebar)sidebar.classList.toggle('open',isOpen);
+  if(backdrop)backdrop.classList.toggle('show',isOpen);
+  if(button)button.setAttribute('aria-expanded',isOpen?'true':'false');
+
+  // The instrument-rail shell has its own rack visibility state. Keep it in
+  // lockstep with the legacy mobile drawer control; otherwise aria-expanded
+  // can report "open" while pc-rack-collapsed still translates the drawer
+  // completely below the viewport.
+  var body=document.body;
+  var narrow=typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 760px)').matches;
+  if(body&&body.classList.contains('pc-bench')&&narrow){
+    body.classList.toggle('pc-rack-collapsed',!isOpen);
+    var rackButton=E('pcRail-rack');
+    if(rackButton)rackButton.setAttribute('aria-pressed',isOpen?'true':'false');
+  }
 }
 /* 实验室总览 / 单实验视图的作用域开关（2026-12-11 修正）。
  * 根因：四通道面板与黑体曲面是 <main> 滚动列里的静态区块，与全部 108 个
@@ -1181,6 +1194,16 @@ function boot(){
   cv=E('cv');sw=E('sw');
   if(cv&&!ctx){try{ctx=cv.getContext('2d');}catch(e){ctx=null;}}
   if(!cv||!sw||!ctx){requestAnimationFrame(boot);return;}
+  // bindUI runs before boot, when sw has not yet been resolved. Install the
+  // observer here, after the real workspace node exists, so container-only
+  // layout changes (sidebar, viewport, responsive breakpoints) resize canvas
+  // backing storage even when no window resize event is emitted.
+  if(typeof ResizeObserver==='function'&&!resizeObserver){
+    resizeObserver=new ResizeObserver(function(){
+      if(started)resize();
+    });
+    resizeObserver.observe(sw);
+  }
   if(!resize()){requestAnimationFrame(boot);return;}
   try{renderList();updateSI();renderD();var initialId=initialExperimentId();if(initialId)selectExp(initialId);else showOverview();}catch(e){SE('初始化失败: '+e.message);console.error(e);return;}
   setTimeout(resize,50);setTimeout(resize,250);setTimeout(resize,600);setTimeout(resize,1200);
@@ -1276,10 +1299,6 @@ function bindUI(){
       setExperimentSidebarOpen(false);
     }});
   var rT=null;window.addEventListener('resize',function(){clearTimeout(rT);rT=setTimeout(resize,60);});
-  if(typeof ResizeObserver==='function'&&sw){
-    resizeObserver=new ResizeObserver(function(){if(started)resize();});
-    resizeObserver.observe(sw);
-  }
 }
 
 function updateSI(){
