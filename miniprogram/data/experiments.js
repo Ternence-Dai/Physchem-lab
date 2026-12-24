@@ -9,6 +9,7 @@ module.exports = [
       "运动学"
     ],
     "sourceGroup": "flagship",
+    "catalogueSource": "evidence-register",
     "state": "available",
     "brief": "将初速度分解为水平匀速与竖直匀变速，观察射程、飞行时间与最大高度。",
     "equation": "x=v₀cosθ·t；y=v₀sinθ·t−½gt²",
@@ -41,6 +42,7 @@ module.exports = [
       "振动"
     ],
     "sourceGroup": "flagship",
+    "catalogueSource": "evidence-register",
     "state": "available",
     "brief": "用小角度、无阻尼近似计算周期，并明确与非线性阻尼动画的边界。",
     "equation": "T₀=2π√(L/g)",
@@ -73,6 +75,7 @@ module.exports = [
       "能量"
     ],
     "sourceGroup": "flagship",
+    "catalogueSource": "evidence-register",
     "state": "available",
     "brief": "计算理想线性弹簧振子的角频率、周期与机械能。",
     "equation": "ω=√(k/m)；T=2π√(m/k)",
@@ -104,6 +107,7 @@ module.exports = [
       "电流"
     ],
     "sourceGroup": "flagship",
+    "catalogueSource": "evidence-register",
     "state": "available",
     "brief": "从电压与电阻计算电流、电功率和 60 秒恒定工况下的热量。",
     "equation": "I=U/R；P=UI",
@@ -135,6 +139,7 @@ module.exports = [
       "摩擦"
     ],
     "sourceGroup": "flagship",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -167,6 +172,7 @@ module.exports = [
       "热力学"
     ],
     "sourceGroup": "flagship",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -199,6 +205,7 @@ module.exports = [
       "pH"
     ],
     "sourceGroup": "ps",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -230,6 +237,7 @@ module.exports = [
       "阿伦尼乌斯"
     ],
     "sourceGroup": "ps",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -261,6 +269,7 @@ module.exports = [
       "重力"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -292,6 +301,7 @@ module.exports = [
       "抛体"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -323,6 +333,7 @@ module.exports = [
       "圆周"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -354,6 +365,7 @@ module.exports = [
       "抛体"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -386,6 +398,7 @@ module.exports = [
       "抛体"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -418,6 +431,7 @@ module.exports = [
       "运动"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -449,6 +463,7 @@ module.exports = [
       "运动"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -481,6 +496,7 @@ module.exports = [
       "抛体"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -513,6 +529,7 @@ module.exports = [
       "振动"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -544,6 +561,7 @@ module.exports = [
       "弹性"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -575,6 +593,7 @@ module.exports = [
       "动量"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -606,6 +625,7 @@ module.exports = [
       "能量"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -638,6 +658,7 @@ module.exports = [
       "能量"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -670,6 +691,7 @@ module.exports = [
       "动力学"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -702,6 +724,7 @@ module.exports = [
       "抛体"
     ],
     "sourceGroup": "M",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -734,6 +757,7 @@ module.exports = [
       "折射"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -765,6 +789,7 @@ module.exports = [
       "干涉"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -797,6 +822,7 @@ module.exports = [
       "衍射"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -829,6 +855,7 @@ module.exports = [
       "量子"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -859,6 +886,7 @@ module.exports = [
       "光电"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -890,6 +918,7 @@ module.exports = [
       "散射"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -921,6 +950,7 @@ module.exports = [
       "波粒二象性"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -952,6 +982,7 @@ module.exports = [
       "摆"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -983,6 +1014,7 @@ module.exports = [
       "多普勒"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1014,6 +1046,7 @@ module.exports = [
       "偏振"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1045,6 +1078,7 @@ module.exports = [
       "干涉"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1076,6 +1110,7 @@ module.exports = [
       "分子"
     ],
     "sourceGroup": "C1",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1107,6 +1142,7 @@ module.exports = [
       "瞬态"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1138,6 +1174,7 @@ module.exports = [
       "瞬态"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1169,6 +1206,7 @@ module.exports = [
       "谐振"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1201,6 +1239,7 @@ module.exports = [
       "带电粒子"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1233,6 +1272,7 @@ module.exports = [
       "电容"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1265,6 +1305,7 @@ module.exports = [
       "感应"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1298,6 +1339,7 @@ module.exports = [
       "静电"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1329,6 +1371,7 @@ module.exports = [
       "霍尔"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1362,6 +1405,7 @@ module.exports = [
       "磁场"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1394,6 +1438,7 @@ module.exports = [
       "安培"
     ],
     "sourceGroup": "C2",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1425,6 +1470,7 @@ module.exports = [
       "温度"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1456,6 +1502,7 @@ module.exports = [
       "自发"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1488,6 +1535,7 @@ module.exports = [
       "平衡常数"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1519,6 +1567,7 @@ module.exports = [
       "移动"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1550,6 +1599,7 @@ module.exports = [
       "气体"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1581,6 +1631,7 @@ module.exports = [
       "蒸气压"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1612,6 +1663,7 @@ module.exports = [
       "依数性"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1643,6 +1695,7 @@ module.exports = [
       "渗透"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1674,6 +1727,7 @@ module.exports = [
       "级数"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1706,6 +1760,7 @@ module.exports = [
       "缓冲"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1737,6 +1792,7 @@ module.exports = [
       "Ksp"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1768,6 +1824,7 @@ module.exports = [
       "电极"
     ],
     "sourceGroup": "C3",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1800,6 +1857,7 @@ module.exports = [
       "分子"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1831,6 +1889,7 @@ module.exports = [
       "气体"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1862,6 +1921,7 @@ module.exports = [
       "分子"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1892,6 +1952,7 @@ module.exports = [
       "激发"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1923,6 +1984,7 @@ module.exports = [
       "等离子体"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1954,6 +2016,7 @@ module.exports = [
       "膜"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -1985,6 +2048,7 @@ module.exports = [
       "动力学"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2016,6 +2080,7 @@ module.exports = [
       "碰撞"
     ],
     "sourceGroup": "C4",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2047,6 +2112,7 @@ module.exports = [
       "能量"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2078,6 +2144,7 @@ module.exports = [
       "真实气体"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2111,6 +2178,7 @@ module.exports = [
       "蒸气压"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2142,6 +2210,7 @@ module.exports = [
       "指数"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2173,6 +2242,7 @@ module.exports = [
       "倒数"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2204,6 +2274,7 @@ module.exports = [
       "动力学"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2235,6 +2306,7 @@ module.exports = [
       "抑制"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2266,6 +2338,7 @@ module.exports = [
       "电导"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2297,6 +2370,7 @@ module.exports = [
       "电池"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2329,6 +2403,7 @@ module.exports = [
       "转化率"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2360,6 +2435,7 @@ module.exports = [
       "pH"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2391,6 +2467,7 @@ module.exports = [
       "温度"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2422,6 +2499,7 @@ module.exports = [
       "表面"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2453,6 +2531,7 @@ module.exports = [
       "沉降"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2485,6 +2564,7 @@ module.exports = [
       "离心"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2518,6 +2598,7 @@ module.exports = [
       "散射"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2548,6 +2629,7 @@ module.exports = [
       "衍射"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2578,6 +2660,7 @@ module.exports = [
       "隧穿"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2609,6 +2692,7 @@ module.exports = [
       "势能"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2640,6 +2724,7 @@ module.exports = [
       "过渡态"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2670,6 +2755,7 @@ module.exports = [
       "转动"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2701,6 +2787,7 @@ module.exports = [
       "振动"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2732,6 +2819,7 @@ module.exports = [
       "FRET"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2762,6 +2850,7 @@ module.exports = [
       "化学位移"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2794,6 +2883,7 @@ module.exports = [
       "分辨"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2825,6 +2915,7 @@ module.exports = [
       "拉曼"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2855,6 +2946,7 @@ module.exports = [
       "手性"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2885,6 +2977,7 @@ module.exports = [
       "XPS"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2915,6 +3008,7 @@ module.exports = [
       "晶体场"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2945,6 +3039,7 @@ module.exports = [
       "DLVO"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -2977,6 +3072,7 @@ module.exports = [
       "扩散"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3009,6 +3105,7 @@ module.exports = [
       "振荡"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3041,6 +3138,7 @@ module.exports = [
       "成像"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3072,6 +3170,7 @@ module.exports = [
       "成像"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3104,6 +3203,7 @@ module.exports = [
       "折叠"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3134,6 +3234,7 @@ module.exports = [
       "化学平衡"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3166,6 +3267,7 @@ module.exports = [
       "吸附"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3198,6 +3300,7 @@ module.exports = [
       "自发过程"
     ],
     "sourceGroup": "C5",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3230,6 +3333,7 @@ module.exports = [
       "进动"
     ],
     "sourceGroup": "C6",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3261,6 +3365,7 @@ module.exports = [
       "轨道"
     ],
     "sourceGroup": "C6",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3292,6 +3397,7 @@ module.exports = [
       "非线性"
     ],
     "sourceGroup": "C6",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3323,6 +3429,7 @@ module.exports = [
       "地球自转"
     ],
     "sourceGroup": "C6",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3354,6 +3461,7 @@ module.exports = [
       "非线性"
     ],
     "sourceGroup": "C6",
+    "catalogueSource": "evidence-register",
     "state": "review",
     "brief": "本机尚未提供可执行模型。当前仅展示目录与证据状态；完成逐项迁移和独立验证前不提供计算。",
     "equation": "",
@@ -3373,5 +3481,74 @@ module.exports = [
     "measuredDatasetStatus": "not_supplied",
     "measuredDatasetLabel": "未提供实测数据集",
     "verificationScopeLabel": "公式/解析基准口径核查，不代表软件或实验验证"
+  },
+  {
+    "id": "p9",
+    "code": "ELECTROCHEM-01",
+    "name": "能斯特方程与反应电势",
+    "category": "化学",
+    "state": "available",
+    "brief": "改变标准电势、电子转移数、反应商与温度，观察能斯特电势变化，并明确反应商必须使用无量纲活度。",
+    "equation": "E=E°−(RT/nF)ln Q",
+    "model": "nernstPotential",
+    "tags": [
+      "电化学",
+      "电极"
+    ],
+    "sourceGroup": "wechat-native-extension",
+    "catalogueSource": "native-extension",
+    "formulaCount": 1,
+    "parameterCount": 4,
+    "parameterUnits": [
+      "V",
+      "e⁻",
+      "lg Q",
+      "K"
+    ],
+    "parameterUnitSummary": "V / e⁻ / lg Q / K",
+    "formulaReferenceStatus": "not_yet_item_verified",
+    "formulaReferenceLabel": "公式来源待登记入册",
+    "assumptionsStatus": "documented",
+    "assumptionsLabel": "模型假设已记录",
+    "independentBenchmarkStatus": "verified",
+    "benchmarkLabel": "原生解析基准已登记",
+    "measuredDatasetStatus": "not_supplied",
+    "measuredDatasetLabel": "未提供实测数据集",
+    "verificationScopeLabel": "原生解析向量已回归；不代表实测或设备标定"
+  },
+  {
+    "id": "p10",
+    "code": "ELECTROCHEM-02",
+    "name": "法拉第电解定量计算",
+    "category": "化学",
+    "state": "available",
+    "brief": "根据恒定电流、时间、摩尔质量、电子转移数与法拉第效率，估算电解产物质量。",
+    "equation": "m=MItη/(zF)",
+    "model": "faradayElectrolysis",
+    "tags": [
+      "电化学",
+      "电解"
+    ],
+    "sourceGroup": "wechat-native-extension",
+    "catalogueSource": "native-extension",
+    "formulaCount": 1,
+    "parameterCount": 5,
+    "parameterUnits": [
+      "A",
+      "s",
+      "g/mol",
+      "e⁻",
+      "%"
+    ],
+    "parameterUnitSummary": "A / s / g/mol / e⁻ / %",
+    "formulaReferenceStatus": "not_yet_item_verified",
+    "formulaReferenceLabel": "公式来源待登记入册",
+    "assumptionsStatus": "documented",
+    "assumptionsLabel": "模型假设已记录",
+    "independentBenchmarkStatus": "verified",
+    "benchmarkLabel": "原生解析基准已登记",
+    "measuredDatasetStatus": "not_supplied",
+    "measuredDatasetLabel": "未提供实测数据集",
+    "verificationScopeLabel": "原生解析向量已回归；不代表实测或设备标定"
   }
 ];

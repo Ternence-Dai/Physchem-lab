@@ -7,11 +7,16 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const experiments = require(path.join(root, "miniprogram/data/experiments.js"));
 
-test("native catalogue indexes all 108 evidence-register experiments exactly once", () => {
-  assert.equal(experiments.length, 108);
-  assert.equal(new Set(experiments.map(item => item.id)).size, 108);
-  assert.equal(experiments.filter(item => item.category === "物理").length, 46);
-  assert.equal(experiments.filter(item => item.category === "化学").length, 62);
+test("catalogue contains 108 evidence-register experiments plus two native extensions", () => {
+  assert.equal(experiments.length, 110);
+  assert.equal(new Set(experiments.map(item => item.id)).size, 110);
+  const registered = experiments.filter(item => item.catalogueSource === "evidence-register");
+  const extensions = experiments.filter(item => item.catalogueSource === "native-extension");
+  assert.equal(registered.length, 108);
+  assert.equal(extensions.length, 2);
+  assert.deepEqual(extensions.map(item => item.id).sort(), ["p10", "p9"]);
+  assert.equal(registered.filter(item => item.category === "物理").length, 46);
+  assert.equal(registered.filter(item => item.category === "化学").length, 62);
   assert.ok(experiments.every(item => item.name && item.code && Array.isArray(item.tags)));
 });
 
@@ -20,7 +25,7 @@ test("only the six implemented and independently benchmarked native models are e
   assert.deepEqual(available.map(item => item.id).sort(), ["p1", "p2", "p3", "p4", "p9", "p10"]);
   assert.ok(available.every(item => item.model && item.independentBenchmarkStatus === "verified"));
   const pending = experiments.filter(item => item.state !== "available");
-  assert.equal(pending.length, 102);
+  assert.equal(pending.length, 104);
   assert.ok(pending.every(item => item.model === null));
 });
 
@@ -61,10 +66,10 @@ function loadCataloguePage() {
   return { page, navigations, toasts };
 }
 
-test("catalogue search finds names, IDs and topic tags and combines with category filters", () => {
+test("catalogue search finds names and topic tags and combines with category filters", () => {
   const { page } = loadCataloguePage();
   page.onLoad();
-  assert.equal(page.data.visibleCount, 108);
+  assert.equal(page.data.visibleCount, 110);
   page.onSearchInput({ detail: { value: "吉布斯自由能" } });
   assert.ok(page.data.experiments.some(item => item.id === "k38"));
   assert.ok(page.data.visibleCount > 0);
@@ -82,14 +87,14 @@ test("catalogue exposes empty and reset states and rejects unknown route IDs", (
   assert.equal(page.data.visibleCount, 0);
   page.clearSearch();
   page.chooseCategory({ currentTarget: { dataset: { category: "全部" } } });
-  assert.equal(page.data.visibleCount, 108);
+  assert.equal(page.data.visibleCount, 110);
   page.openExperiment({ currentTarget: { dataset: { id: "p10" } } });
   assert.equal(navigations[0].url, "/pages/experiment/index?id=p10");
   page.openExperiment({ currentTarget: { dataset: { id: "bad-id" } } });
   assert.equal(toasts.length, 1);
 });
 
-test("catalogue UI surfaces search, evidence status and native migration state", () => {
+test("catalogue UI surfaces search, evidence state and migration boundaries", () => {
   const wxml = fs.readFileSync(path.join(root, "miniprogram/pages/catalogue/index.wxml"), "utf8");
   assert.match(wxml, /bindinput="onSearchInput"/);
   assert.match(wxml, /item\.formulaReferenceLabel/);
@@ -97,5 +102,5 @@ test("catalogue UI surfaces search, evidence status and native migration state",
   assert.match(wxml, /item\.assumptionsLabel/);
   assert.match(wxml, /item\.measuredDatasetLabel/);
   assert.match(wxml, /原生迁移审核中/);
-  assert.match(wxml, /未开放的模型不会生成模拟结果/);
+  assert.match(wxml, /108 项证据登记目录/);
 });

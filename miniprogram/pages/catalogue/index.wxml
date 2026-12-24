@@ -2,11 +2,12 @@
   <view class="hero">
     <view class="eyebrow">PHYSICAL CHEMISTRY · DIGITAL BENCH</view>
     <view class="hero-title">物理化学<br/>数字实验室</view>
-    <view class="hero-sub">108 项实验目录与证据索引。只有完成原生迁移和独立数值验证的模型才开放计算。</view>
+    <view class="hero-sub">完整呈现 108 项证据登记目录，并补充 2 个原生电化学扩展。只有完成原生迁移和独立数值验证的模型才开放计算。</view>
     <view class="hero-line"><view class="line-fill"></view></view>
     <view class="stats">
-      <view><text class="stat-value">{{allExperiments.length}}</text><text class="stat-label">完整实验目录</text></view>
-      <view><text class="stat-value">{{availableCount}}</text><text class="stat-label">原生计算模型</text></view>
+      <view><text class="stat-value">{{manifestCount}}</text><text class="stat-label">证据登记目录</text></view>
+      <view><text class="stat-value">{{extensionCount}}</text><text class="stat-label">原生扩展项</text></view>
+      <view><text class="stat-value">{{availableCount}}</text><text class="stat-label">原生可计算</text></view>
       <view><text class="stat-value">{{reviewCount}}</text><text class="stat-label">待迁移审核</text></view>
     </view>
   </view>

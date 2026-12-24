@@ -3,10 +3,10 @@
 .hero-sub{color:#a7b6c4;line-height:1.7;margin-top:18rpx}
 .hero-line{height:4rpx;background:#263746;margin:28rpx 0 24rpx}
 .line-fill{height:4rpx;width:100%;background:#e6b85c}
-.stats{display:flex;justify-content:space-between;gap:18rpx}
-.stats>view{display:flex;flex-direction:column;min-width:0}
-.stat-value{font-size:34rpx;color:#f0c66f;font-weight:700}
-.stat-label{font-size:19rpx;color:#8fa0b2;margin-top:5rpx}
+.stats{display:flex;justify-content:space-between;gap:12rpx}
+.stats>view{display:flex;flex-direction:column;min-width:0;flex:1}
+.stat-value{font-size:32rpx;color:#f0c66f;font-weight:700}
+.stat-label{font-size:17rpx;color:#8fa0b2;margin-top:5rpx}
 .section-note{font-size:18rpx;margin-left:10rpx}
 .search-box{display:flex;align-items:center;gap:12rpx;margin:16rpx 0 8rpx;padding:0 20rpx;min-height:82rpx;background:#172430;border:1rpx solid #314657;border-radius:14rpx}
 .search-icon{font-size:38rpx;color:#e6b85c}

@@ -5,7 +5,9 @@ for(const f of required){const p=path.join(root,f);if(!fs.existsSync(p)||!fs.sta
 const cfg=JSON.parse(fs.readFileSync(path.join(root,"app.json"),"utf8"));for(const page of cfg.pages)for(const ext of [".js",".wxml",".wxss"])if(!fs.existsSync(path.join(root,page+ext)))throw Error("Missing route asset: "+page+ext);
 const project=JSON.parse(fs.readFileSync(path.join(__dirname,"../project.config.json"),"utf8"));if(project.compileType!=="miniprogram"||project.miniprogramRoot!=="miniprogram/")throw Error("Invalid WeChat project root or compile type");if(project.appid!=="touristappid"&&!/^wx[0-9a-f]{16}$/.test(project.appid))throw Error("Invalid WeChat AppID; use touristappid only for local preview or a real wx AppID");
 const list=loadWxModule(path.join(root,"data/experiments.js")),available=list.filter(x=>x.state==="available");
-if(list.length!==108||new Set(list.map(x=>x.id)).size!==108)throw Error("Expected 108 unique evidence-indexed experiments");
+if(list.length!==110||new Set(list.map(x=>x.id)).size!==110)throw Error("Expected 108 evidence-register experiments plus two unique native extensions");
+const registered=list.filter(x=>x.catalogueSource==="evidence-register"),extensions=list.filter(x=>x.catalogueSource==="native-extension");
+if(registered.length!==108||extensions.length!==2||extensions.some(x=>!["p9","p10"].includes(x.id)))throw Error("Catalogue source partition must remain 108 registered entries plus p9/p10 extensions");
 if(available.length!==6||available.some(x=>!x.model))throw Error("Only six independently benchmarked native models may be executable");
 const validFormulaStates=new Set(["verified","partially_verified","not_yet_item_verified"]);
 const validBenchmarkStates=new Set(["verified","not_supplied"]);
@@ -14,6 +16,7 @@ for(const item of list){
  if(!Number.isInteger(item.formulaCount)||item.formulaCount<0||!Number.isInteger(item.parameterCount)||item.parameterCount<0)throw Error("Experiment formula/parameter counts invalid: "+item.id);
  if(!validFormulaStates.has(item.formulaReferenceStatus)||!validBenchmarkStates.has(item.independentBenchmarkStatus))throw Error("Experiment evidence state invalid: "+item.id);
  if(item.state!=="available"&&item.model!==null)throw Error("Unmigrated experiment must not expose a native model: "+item.id);
+ if(item.catalogueSource==="native-extension"&&item.independentBenchmarkStatus!=="verified")throw Error("Native extension is missing an independent calculation regression: "+item.id);
  if(item.state==="available"&&item.independentBenchmarkStatus!=="verified")throw Error("Executable native model lacks a registered analytic benchmark: "+item.id);
 }
 const nativeIds=available.map(x=>x.id).sort().join(",");
@@ -59,7 +62,7 @@ vm.runInNewContext(cataloguePageSource,{
 },{filename:"miniprogram/pages/catalogue/index.js",timeout:1000});
 const catalogueInstance={...catalogueDefinition,data:{...catalogueDefinition.data},setData(patch){this.data={...this.data,...patch};}};
 catalogueInstance.onLoad();
-if(catalogueInstance.data.allExperiments.length!==108||catalogueInstance.data.availableCount!==6||catalogueInstance.data.reviewCount!==102)throw Error("Catalogue must expose 108 entries, 6 native models and 102 migration-pending entries");
+if(catalogueInstance.data.allExperiments.length!==110||catalogueInstance.data.manifestCount!==108||catalogueInstance.data.extensionCount!==2||catalogueInstance.data.availableCount!==6||catalogueInstance.data.reviewCount!==104)throw Error("Catalogue must expose 108 register entries, 2 native extensions, 6 native models and 104 pending entries");
 catalogueInstance.onSearchInput({detail:{value:"吉布斯自由能"}});
 if(catalogueInstance.data.visibleCount<1||!catalogueInstance.data.experiments.some(x=>x.name==="吉布斯自由能与自发性"))throw Error("Catalogue search did not find the expected chemistry topic");
 catalogueInstance.chooseCategory({currentTarget:{dataset:{category:"化学"}}});
@@ -68,7 +71,7 @@ catalogueInstance.onSearchInput({detail:{value:"不存在的实验名称"}});
 if(!catalogueInstance.data.isEmpty||catalogueInstance.data.visibleCount!==0)throw Error("Catalogue empty search state was not exposed");
 catalogueInstance.clearSearch();
 catalogueInstance.chooseCategory({currentTarget:{dataset:{category:"全部"}}});
-if(catalogueInstance.data.visibleCount!==108)throw Error("Resetting search and category must restore the complete catalogue");
+if(catalogueInstance.data.visibleCount!==110)throw Error("Resetting search and category must restore the complete catalogue");
 catalogueInstance.openExperiment({currentTarget:{dataset:{id:"p10"}}});
 if(catalogueNavigations.length!==1||catalogueNavigations[0].url!=="/pages/experiment/index?id=p10")throw Error("Native experiment navigation failed");
 catalogueInstance.openExperiment({currentTarget:{dataset:{id:"invalid"}}});

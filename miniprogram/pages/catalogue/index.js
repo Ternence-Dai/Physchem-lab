@@ -11,6 +11,8 @@ Page({
     filters: ["全部"],
     activeFilter: "全部",
     query: "",
+    manifestCount: 108,
+    extensionCount: 2,
     availableCount: 0,
     reviewCount: 0,
     visibleCount: 0,
@@ -31,6 +33,8 @@ Page({
     this.setData({
       allExperiments: experiments,
       filters,
+      manifestCount: experiments.filter(item => item.catalogueSource === "evidence-register").length,
+      extensionCount: experiments.filter(item => item.catalogueSource === "native-extension").length,
       availableCount,
       reviewCount
     });
