@@ -1,4 +1,4 @@
-const { normalizeNotebookRecords } = require("../../utils/notebook");
+const { normalizeNotebookRecords, assertNotebookStore } = require("../../utils/notebook");
 const KEY = "physchem-mini-notebook-v1";
 
 Page({
@@ -26,8 +26,17 @@ Page({
       success: result => {
         if (!result.confirm) return;
         try {
-          const rows = normalizeNotebookRecords(wx.getStorageSync(KEY));
-          wx.setStorageSync(KEY, rows.filter(row => String(row.id) !== id));
+          const rows = assertNotebookStore(wx.getStorageSync(KEY));
+          let removed = false;
+          const next = rows.filter(row => {
+            if (!removed && row && typeof row === "object" && String(row.id) === id) {
+              removed = true;
+              return false;
+            }
+            return true;
+          });
+          if (!removed) throw new Error("记录已变化或已不存在");
+          wx.setStorageSync(KEY, next);
           this.load();
         } catch (error) {
           wx.showToast({ title: "删除失败", icon: "none" });
