@@ -304,3 +304,55 @@ test("component shape is validated before correlation-matrix dimensions are insp
     correlationMatrix: [[1]]
   }), /components must contain between 1 and 100/);
 });
+
+
+test("normalizes revoked proxies at object, component-array, component and correlation-array boundaries", () => {
+  const validComponent = { name: "x", sensitivity: 1, standardUncertainty: 0.1 };
+  const validInput = {
+    value: 1,
+    components: [validComponent]
+  };
+
+  const revokedInput = Proxy.revocable(validInput, {});
+  revokedInput.revoke();
+  assert.throws(
+    () => propagateStandardUncertainty(revokedInput.proxy),
+    /input must be an inspectable plain object/
+  );
+
+  const revokedComponents = Proxy.revocable([validComponent], {});
+  revokedComponents.revoke();
+  assert.throws(
+    () => propagateStandardUncertainty({ value: 1, components: revokedComponents.proxy }),
+    /components must be an inspectable array/
+  );
+
+  const revokedComponent = Proxy.revocable(validComponent, {});
+  revokedComponent.revoke();
+  assert.throws(
+    () => propagateStandardUncertainty({ value: 1, components: [revokedComponent.proxy] }),
+    /components\[0\] must be an inspectable plain object/
+  );
+
+  const revokedMatrix = Proxy.revocable([[1]], {});
+  revokedMatrix.revoke();
+  assert.throws(
+    () => propagateStandardUncertainty({
+      value: 1,
+      components: [validComponent],
+      correlationMatrix: revokedMatrix.proxy
+    }),
+    /correlationMatrix must be an inspectable array/
+  );
+
+  const revokedRow = Proxy.revocable([1], {});
+  revokedRow.revoke();
+  assert.throws(
+    () => propagateStandardUncertainty({
+      value: 1,
+      components: [validComponent],
+      correlationMatrix: [revokedRow.proxy]
+    }),
+    /correlationMatrix row 0 must be an inspectable array/
+  );
+});
