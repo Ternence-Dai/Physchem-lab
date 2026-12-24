@@ -29,7 +29,7 @@ test("catalogue contains 108 evidence-register experiments plus two native exten
   const extensions = experiments.filter(item => item.catalogueSource === "native-extension");
   assert.equal(registered.length, 108);
   assert.equal(extensions.length, 2);
-  assert.deepEqual(extensions.map(item => item.id).sort(), ["p10", "p9"]);
+  assert.equal(extensions.map(item => item.id).sort().join(","), "p10,p9");
   assert.equal(registered.filter(item => item.category === "物理").length, 46);
   assert.equal(registered.filter(item => item.category === "化学").length, 62);
   assert.ok(experiments.every(item => item.name && item.code && Array.isArray(item.tags)));
@@ -37,7 +37,7 @@ test("catalogue contains 108 evidence-register experiments plus two native exten
 
 test("only the six implemented and independently benchmarked native models are executable", () => {
   const available = experiments.filter(item => item.state === "available");
-  assert.deepEqual(available.map(item => item.id).sort(), ["p1", "p2", "p3", "p4", "p9", "p10"]);
+  assert.equal(available.map(item => item.id).sort().join(","), "p1,p10,p2,p3,p4,p9");
   assert.ok(available.every(item => item.model && item.independentBenchmarkStatus === "verified"));
   const pending = experiments.filter(item => item.state !== "available");
   assert.equal(pending.length, 104);
