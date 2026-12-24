@@ -1,0 +1,51 @@
+name: WeChat Mini Program CI
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "miniprogram/**"
+      - "project.config.json"
+      - "miniprogram/sitemap.json"
+      - "scripts/validate-wechat-miniprogram.cjs"
+      - "package.json"
+      - ".github/workflows/wechat-miniprogram.yml"
+  push:
+    branches: [main]
+    paths:
+      - "miniprogram/**"
+      - "project.config.json"
+      - "sitemap.json"
+      - "scripts/validate-wechat-miniprogram.cjs"
+      - "package.json"
+      - ".github/workflows/wechat-miniprogram.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wechat-mini-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run check
+      - name: Validate Mini Program JavaScript syntax
+        run: |
+          while IFS= read -r -d '' file; do node --check "$file"; done < <(find miniprogram -type f -name '*.js' -print0)
+      - name: Validate Mini Program scaffold and scientific reference vectors
+        run: npm run verify:wechat
+      - name: Archive Mini Program source
+        run: |
+          mkdir -p artifacts
+          zip -qr artifacts/physchem-lab-wechat-source.zip miniprogram project.config.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: physchem-lab-wechat-source
+          path: artifacts/physchem-lab-wechat-source.zip
+          retention-days: 7
