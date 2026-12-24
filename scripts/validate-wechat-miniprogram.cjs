@@ -5,7 +5,7 @@ for(const f of required){const p=path.join(root,f);if(!fs.existsSync(p)||!fs.sta
 const cfg=JSON.parse(fs.readFileSync(path.join(root,"app.json"),"utf8"));for(const page of cfg.pages)for(const ext of [".js",".wxml",".wxss"])if(!fs.existsSync(path.join(root,page+ext)))throw Error("Missing route asset: "+page+ext);
 const list=loadWxModule(path.join(root,"data/experiments.js")),available=list.filter(x=>x.state==="available");if(list.length!==8||available.length!==4)throw Error("Expected 8 curated models and exactly 4 validated native models");
 const d=loadWxModule(path.join(root,"utils/domain.js")),p=d.projectile({v0:32,angle:45,g:9.8});if(Math.abs(p.range-104.48979591836735)>1e-9)throw Error("Projectile reference mismatch");
-if(Math.abs(d.pendulum({length:1,g:9.8})-2.0060666807106475)>1e-12)throw Error("Pendulum reference mismatch");
+if(Math.abs(d.pendulum({length:1,g:9.8})-2.007089923154493)>1e-12)throw Error("Pendulum reference mismatch");
 if(Math.abs(d.spring({mass:1,k:30,x:.6,v:0}).total-5.4)>1e-12)throw Error("Spring energy reference mismatch");
 const o=d.ohms({voltage:12,resistance:12});if(o.current!==1||o.power!==12||o.heat60!==720)throw Error("Ohm reference mismatch");
 for(const f of required.filter(x=>x.endsWith(".js")))new Function(fs.readFileSync(path.join(root,f),"utf8"));
