@@ -1,0 +1,1 @@
+App({globalData:{productName:"PhysChem Lab",dataMode:"local-only"}});
