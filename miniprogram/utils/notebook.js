@@ -1,0 +1,60 @@
+const MAX_RECORDS = 100;
+const MAX_NOTE_LENGTH = 2000;
+const MAX_RESULTS = 30;
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeNotebookRecords(value) {
+  if (!Array.isArray(value)) return [];
+  const records = [];
+  const ids = new Set();
+  for (const row of value) {
+    if (!isRecord(row)) continue;
+    const id = row.id;
+    const idKey = typeof id === "number" && Number.isSafeInteger(id) && id > 0
+      ? String(id)
+      : typeof id === "string" && id.trim() && id.length <= 80
+        ? id.trim()
+        : "";
+    if (!idKey || ids.has(idKey)) continue;
+    if (typeof row.experimentId !== "string" || !row.experimentId.trim() || row.experimentId.length > 40) continue;
+    if (typeof row.experimentName !== "string" || !row.experimentName.trim() || row.experimentName.length > 120) continue;
+    if (typeof row.note !== "string" || !row.note.trim() || row.note.length > MAX_NOTE_LENGTH) continue;
+    if (typeof row.createdAt !== "string" || !Number.isFinite(Date.parse(row.createdAt))) continue;
+    if (!Array.isArray(row.results) || row.results.length > MAX_RESULTS) continue;
+    const results = [];
+    let valid = true;
+    for (const item of row.results) {
+      if (!isRecord(item) || typeof item.label !== "string" || !item.label.trim() || item.label.length > 120 ||
+          typeof item.display !== "string" || !item.display.trim() || item.display.length > 80 ||
+          typeof item.unit !== "string" || item.unit.length > 32) {
+        valid = false;
+        break;
+      }
+      results.push({ label: item.label.trim(), display: item.display, unit: item.unit });
+    }
+    if (!valid) continue;
+    ids.add(idKey);
+    records.push({
+      id,
+      experimentId: row.experimentId.trim(),
+      experimentName: row.experimentName.trim(),
+      note: row.note.trim(),
+      createdAt: new Date(row.createdAt).toISOString(),
+      results
+    });
+    if (records.length >= MAX_RECORDS) break;
+  }
+  return records;
+}
+
+function createNotebookRecord(input) {
+  if (!isRecord(input)) throw new Error("实验记录格式无效");
+  const record = normalizeNotebookRecords([input])[0];
+  if (!record) throw new Error("实验记录内容不完整或超出本机保存限制");
+  return record;
+}
+
+module.exports = { normalizeNotebookRecords, createNotebookRecord, MAX_RECORDS, MAX_NOTE_LENGTH };
