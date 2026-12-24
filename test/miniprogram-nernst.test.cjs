@@ -61,7 +61,7 @@ test("Nernst input validation rejects invalid physical parameters", () => {
   };
   assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, electronCount: 0 }), /电子转移数必须大于 0/);
   assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, electronCount: 1.5 }), /电子转移数必须是正整数/);
-  assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, temperatureK: 0 }), /温度 必须大于 0/);
-  assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, log10ReactionQuotient: Infinity }), /反应商对数必须是有限数值/);
-  assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, standardPotentialV: NaN }), /标准电势必须是有限数值/);
+  assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, temperatureK: 0 }), /温度\s*必须大于 0/);
+  assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, log10ReactionQuotient: Infinity }), /反应商对数\s*必须是有限数值/);
+  assert.throws(() => domain.nernstPotentialFromLog10Quotient({ ...base, standardPotentialV: NaN }), /标准电势\s*必须是有限数值/);
 });
