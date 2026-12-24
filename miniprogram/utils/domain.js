@@ -18,4 +18,20 @@ function nernstPotentialFromLog10Quotient({standardPotentialV,electronCount,log1
   if(!Number.isFinite(potential))throw new Error("能斯特电势超出有限数值范围");
   return potential;
 }
-module.exports={projectile,pendulum,spring,ohms,nernstPotentialFromLog10Quotient};
+function faradayElectrolysis({currentA,timeSeconds,molarMassGPerMol,electronCountZ,faradaicEfficiencyPercent=100}){
+  positive(currentA,"电流");
+  positive(timeSeconds,"通电时间");
+  positive(molarMassGPerMol,"产物摩尔质量");
+  finite(electronCountZ,"电子转移数");
+  finite(faradaicEfficiencyPercent,"法拉第效率");
+  if(!Number.isSafeInteger(electronCountZ)||electronCountZ<1||electronCountZ>8)throw new Error("电子转移数必须是 1–8 的正整数");
+  if(faradaicEfficiencyPercent<0||faradaicEfficiencyPercent>100)throw new Error("法拉第效率必须在 0%–100% 范围内");
+  const chargeC=currentA*timeSeconds;
+  const electronMoles=chargeC/F;
+  const productMoles=electronMoles/electronCountZ;
+  const theoreticalMassG=productMoles*molarMassGPerMol;
+  const efficiencyAdjustedMassG=theoreticalMassG*faradaicEfficiencyPercent/100;
+  if(![chargeC,electronMoles,productMoles,theoreticalMassG,efficiencyAdjustedMassG].every(Number.isFinite))throw new Error("电解计算结果超出数值范围");
+  return {chargeC,electronMoles,productMoles,theoreticalMassG,efficiencyAdjustedMassG,faradaicEfficiencyPercent};
+}
+module.exports={projectile,pendulum,spring,ohms,nernstPotentialFromLog10Quotient,faradayElectrolysis};
