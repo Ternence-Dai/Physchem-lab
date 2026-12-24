@@ -3,8 +3,54 @@
  * The caller supplies local sensitivity coefficients; units and derivatives
  * are intentionally not inferred by this module.
  */
+function inspectOwnDescriptor(value, key, label) {
+  try {
+    return Object.getOwnPropertyDescriptor(value, key);
+  } catch {
+    throw new TypeError(label + " must have inspectable own data properties");
+  }
+}
+
+function inspectOwnKeys(value, label) {
+  try {
+    return Reflect.ownKeys(value);
+  } catch {
+    throw new TypeError(label + " must have inspectable own properties");
+  }
+}
+
+function inspectPrototype(value, label) {
+  try {
+    return Object.getPrototypeOf(value);
+  } catch {
+    throw new TypeError(label + " must have an inspectable prototype");
+  }
+}
+
+function inspectArray(value, label, expectedKind = "array") {
+  try {
+    return Array.isArray(value);
+  } catch {
+    throw new TypeError(label + " must be an inspectable " + expectedKind);
+  }
+}
+
+function inspectArrayLength(value, label) {
+  if (!inspectArray(value, label, "array")) return null;
+  let length;
+  try {
+    length = value.length;
+  } catch {
+    throw new TypeError(label + " must have an inspectable array length");
+  }
+  if (!Number.isInteger(length) || length < 0) {
+    throw new TypeError(label + " must have a valid array length");
+  }
+  return length;
+}
+
 function ownDataValue(record, key, label) {
-  const descriptor = Object.getOwnPropertyDescriptor(record, key);
+  const descriptor = inspectOwnDescriptor(record, key, label);
   if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
     throw new TypeError(label + "." + key + " must be an own data property");
   }
@@ -12,14 +58,18 @@ function ownDataValue(record, key, label) {
 }
 
 function assertPlainRecord(value, label) {
-  if (!value || typeof value !== "object" || Array.isArray(value) ||
-      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+  if (!value || typeof value !== "object" ||
+      inspectArray(value, label, "plain object")) {
+    throw new TypeError(label + " must be a plain object");
+  }
+  const prototype = inspectPrototype(value, label);
+  if (prototype !== Object.prototype && prototype !== null) {
     throw new TypeError(label + " must be a plain object");
   }
 }
 
 function assertExactKeys(value, expected, label) {
-  const keys = Reflect.ownKeys(value);
+  const keys = inspectOwnKeys(value, label);
   if (keys.length !== expected.length || keys.some(key => typeof key !== "string" || !expected.includes(key))) {
     throw new TypeError(label + " contains missing or unsupported fields");
   }
@@ -28,14 +78,14 @@ function assertExactKeys(value, expected, label) {
 
 function copyDenseArray(value, size, label) {
   const shapeLabel = label === "components" ? "dense array" : "dense matrix";
-  if (!Array.isArray(value) || value.length !== size) {
+  if (inspectArrayLength(value, label) !== size) {
     throw new RangeError(label + " must be a dense array matching the component count");
   }
   try {
-    if (Object.getPrototypeOf(value) !== Array.prototype) {
+    if (inspectPrototype(value, label) !== Array.prototype) {
       throw new TypeError(label + " must be a standard dense array");
     }
-    const keys = Reflect.ownKeys(value);
+    const keys = inspectOwnKeys(value, label);
     if (keys.length < size + 1) {
       throw new TypeError(label + " must be a " + shapeLabel + " of own data values");
     }
@@ -44,7 +94,7 @@ function copyDenseArray(value, size, label) {
     }
     const copy = [];
     for (let index = 0; index < size; index += 1) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      const descriptor = inspectOwnDescriptor(value, String(index), label);
       if (!descriptor) {
         throw new TypeError(label + " must be a " + shapeLabel + " of own data values");
       }
@@ -62,7 +112,8 @@ function copyDenseArray(value, size, label) {
 }
 
 function validateCorrelationMatrix(value, size) {
-  if (!Array.isArray(value) || value.length !== size) {
+  const matrixLength = inspectArrayLength(value, "correlationMatrix");
+  if (matrixLength !== size) {
     throw new RangeError("correlationMatrix must be a square matrix matching the component count");
   }
 
@@ -151,7 +202,7 @@ function correlatedNorm(lower, contributions) {
  */
 export function propagateStandardUncertainty(input) {
   assertPlainRecord(input, "input");
-  const inputKeys = Reflect.ownKeys(input);
+  const inputKeys = inspectOwnKeys(input, "input");
   if (inputKeys.some(key => typeof key !== "string" ||
       !["value", "components", "coverageFactor", "correlationMatrix"].includes(key))) {
     throw new TypeError("input contains unsupported fields");
@@ -159,14 +210,16 @@ export function propagateStandardUncertainty(input) {
 
   const value = ownDataValue(input, "value", "input");
   const components = ownDataValue(input, "components", "input");
-  const coverageFactor = Object.prototype.hasOwnProperty.call(input, "coverageFactor")
+  const coverageDescriptor = inspectOwnDescriptor(input, "coverageFactor", "input");
+  const coverageFactor = coverageDescriptor
     ? ownDataValue(input, "coverageFactor", "input")
     : 2;
 
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError("value must be a finite number");
   }
-  if (!Array.isArray(components) || components.length < 1 || components.length > 100) {
+  const componentLength = inspectArrayLength(components, "components");
+  if (componentLength === null || componentLength < 1 || componentLength > 100) {
     throw new RangeError("components must contain between 1 and 100 independent input quantities");
   }
   // Copy every component through own data descriptors before reading any
@@ -179,8 +232,8 @@ export function propagateStandardUncertainty(input) {
 
   // Validate component container shape before looking at correlation data so
   // malformed primary inputs fail deterministically at their own boundary.
-  const hasCorrelationMatrix = Object.prototype.hasOwnProperty.call(input, "correlationMatrix");
-  const correlation = hasCorrelationMatrix
+  const correlationDescriptor = inspectOwnDescriptor(input, "correlationMatrix", "input");
+  const correlation = correlationDescriptor
     ? validateCorrelationMatrix(ownDataValue(input, "correlationMatrix", "input"), componentValues.length)
     : null;
 
