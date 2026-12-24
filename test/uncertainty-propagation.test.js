@@ -331,7 +331,7 @@ test("normalizes revoked proxies at object, component-array, component and corre
   revokedComponent.revoke();
   assert.throws(
     () => propagateStandardUncertainty({ value: 1, components: [revokedComponent.proxy] }),
-    /components\\[0\\] must be an inspectable plain object/
+    /components\[0\] must be an inspectable plain object/
   );
 
   const revokedMatrix = Proxy.revocable([[1]], {});
