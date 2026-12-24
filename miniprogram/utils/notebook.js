@@ -50,6 +50,17 @@ function normalizeNotebookRecords(value) {
   return records;
 }
 
+function assertNotebookStore(value) {
+  if (value === null || value === undefined || value === "") return [];
+  if (!Array.isArray(value)) {
+    throw new Error("本机实验记录存储格式异常；为保护现有数据，已停止写入");
+  }
+  if (value.length > MAX_RECORDS) {
+    throw new Error("本机实验记录数量异常；为保护现有数据，已停止写入");
+  }
+  return value;
+}
+
 function createNotebookRecord(input) {
   if (!isRecord(input)) throw new Error("实验记录格式无效");
   const record = normalizeNotebookRecords([input])[0];
@@ -57,4 +68,10 @@ function createNotebookRecord(input) {
   return record;
 }
 
-module.exports = { normalizeNotebookRecords, createNotebookRecord, MAX_RECORDS, MAX_NOTE_LENGTH };
+module.exports = {
+  normalizeNotebookRecords,
+  createNotebookRecord,
+  assertNotebookStore,
+  MAX_RECORDS,
+  MAX_NOTE_LENGTH
+};
