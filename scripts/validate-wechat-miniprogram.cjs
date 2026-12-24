@@ -9,6 +9,11 @@ const notebook=loadWxModule(path.join(root,"utils/notebook.js"));
 const validNotebookRow={id:1700000000000,experimentId:"p1",experimentName:"抛体运动",note:"观察到射程随角度变化。",createdAt:"2026-12-24T00:00:00.000Z",results:[{label:"射程",display:"104.49",unit:"m"}]};
 const safeNotebook=notebook.normalizeNotebookRecords([validNotebookRow,{...validNotebookRow},{...validNotebookRow,id:1700000000001,note:"x".repeat(2001)},{...validNotebookRow,id:1700000000002,createdAt:"not-a-date"},{...validNotebookRow,id:1700000000003,results:[{label:"",display:"1",unit:"m"}]},null]);
 if(safeNotebook.length!==1||safeNotebook[0].id!==validNotebookRow.id)throw Error("Notebook sanitizer must remove duplicates and malformed local records");
+const reproducibleNotebookRow={...validNotebookRow,id:1700000000004,modelId:"projectile",modelVersion:"1",assumptions:"忽略空气阻力。",parameters:[{key:"v0",label:"初速度",value:32,unit:"m/s"},{key:"angle",label:"发射角",value:45,unit:"°"}]};
+const reproducibleNotebook=notebook.normalizeNotebookRecords([reproducibleNotebookRow]);
+if(reproducibleNotebook.length!==1||reproducibleNotebook[0].modelId!=="projectile"||reproducibleNotebook[0].parameters.length!==2||reproducibleNotebook[0].assumptions!=="忽略空气阻力。")throw Error("Notebook must preserve model identity, assumptions and reproducible input parameters");
+const invalidParameters=notebook.normalizeNotebookRecords([{...reproducibleNotebookRow,id:1700000000005,parameters:[{key:"v0",label:"初速度",value:Infinity,unit:"m/s"}]}]);
+if(invalidParameters.length!==0)throw Error("Notebook accepted non-finite reproducibility parameters");
 if(notebook.normalizeNotebookRecords({bad:true}).length!==0)throw Error("Corrupt notebook root must be hidden from the normalized view");
 let corruptStoreRejected=false;try{notebook.assertNotebookStore({bad:true});}catch{corruptStoreRejected=true;}
 if(!corruptStoreRejected)throw Error("Corrupt notebook root must block writes rather than be overwritten");
@@ -24,6 +29,8 @@ if(!longNoteRejected)throw Error("Oversized notebook observation was accepted");
 const notebookPage=fs.readFileSync(path.join(root,"pages/notebook/index.js"),"utf8");
 const experimentPage=fs.readFileSync(path.join(root,"pages/experiment/index.js"),"utf8");
 if(!notebookPage.includes("normalizeNotebookRecords")||!notebookPage.includes("assertNotebookStore")||!experimentPage.includes("createNotebookRecord")||!experimentPage.includes("assertNotebookStore"))throw Error("Notebook sanitizer and raw-store guard are not wired into read and write paths");
+const notebookWxml=fs.readFileSync(path.join(root,"pages/notebook/index.wxml"),"utf8");
+if(!experimentPage.includes("modelId:this.data.experiment.model")||!experimentPage.includes("parameters:this.data.fields.map")||!experimentPage.includes("assumptions:this.data.assumption")||!notebookWxml.includes("item.parameters")||!notebookWxml.includes("item.assumptions"))throw Error("Experiment notebook must save and display reproducible model input snapshots");
 if(!experimentPage.includes("[record,...stored]")||!notebookPage.includes("let removed = false"))throw Error("Notebook write/delete paths must preserve unrelated raw rows");
 
 const d=loadWxModule(path.join(root,"utils/domain.js")),p=d.projectile({v0:32,angle:45,g:9.8});if(Math.abs(p.range-104.48979591836735)>1e-9)throw Error("Projectile reference mismatch");
