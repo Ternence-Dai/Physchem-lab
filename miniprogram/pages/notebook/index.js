@@ -1,1 +1,56 @@
-const KEY="physchem-mini-notebook-v1";Page({data:{records:[]},onShow(){this.load()},load(){this.setData({records:wx.getStorageSync(KEY)||[]})},removeRecord(e){const id=Number(e.currentTarget.dataset.id);wx.showModal({title:"删除实验记录",content:"该记录只保存在当前设备。删除后无法恢复，是否继续？",success:r=>{if(!r.confirm)return;wx.setStorageSync(KEY,(wx.getStorageSync(KEY)||[]).filter(x=>x.id!==id));this.load()}})},clearAll(){if(!this.data.records.length)return;wx.showModal({title:"清空全部记录",content:"这会删除本机保存的全部实验观察记录，且无法恢复。",confirmColor:"#c65b46",success:r=>{if(!r.confirm)return;wx.removeStorageSync(KEY);this.load()}})}});
+const { normalizeNotebookRecords } = require("../../utils/notebook");
+const KEY = "physchem-mini-notebook-v1";
+
+Page({
+  data: { records: [] },
+
+  onShow() {
+    this.load();
+  },
+
+  load() {
+    try {
+      const records = normalizeNotebookRecords(wx.getStorageSync(KEY));
+      this.setData({ records });
+    } catch (error) {
+      this.setData({ records: [] });
+      wx.showToast({ title: "本机记录读取失败", icon: "none" });
+    }
+  },
+
+  removeRecord(event) {
+    const id = String(event.currentTarget.dataset.id);
+    wx.showModal({
+      title: "删除实验记录",
+      content: "该记录只保存在当前设备。删除后无法恢复，是否继续？",
+      success: result => {
+        if (!result.confirm) return;
+        try {
+          const rows = normalizeNotebookRecords(wx.getStorageSync(KEY));
+          wx.setStorageSync(KEY, rows.filter(row => String(row.id) !== id));
+          this.load();
+        } catch (error) {
+          wx.showToast({ title: "删除失败", icon: "none" });
+        }
+      }
+    });
+  },
+
+  clearAll() {
+    if (!this.data.records.length) return;
+    wx.showModal({
+      title: "清空全部记录",
+      content: "这会删除本机保存的全部实验观察记录，且无法恢复。",
+      confirmColor: "#c65b46",
+      success: result => {
+        if (!result.confirm) return;
+        try {
+          wx.removeStorageSync(KEY);
+          this.load();
+        } catch (error) {
+          wx.showToast({ title: "清空失败", icon: "none" });
+        }
+      }
+    });
+  }
+});

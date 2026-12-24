@@ -1,9 +1,22 @@
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),root=path.resolve(__dirname,"../miniprogram");
 function loadWxModule(file){const module={exports:{}};vm.runInNewContext(fs.readFileSync(file,"utf8"),{module,exports:module.exports,require,Math,Number,Error});return module.exports}
-const required=["app.js","app.json","app.wxss","sitemap.json","data/experiments.js","utils/domain.js","pages/catalogue/index.js","pages/catalogue/index.wxml","pages/catalogue/index.wxss","pages/experiment/index.js","pages/experiment/index.wxml","pages/experiment/index.wxss","pages/notebook/index.js","pages/notebook/index.wxml","pages/notebook/index.wxss"];
+const required=["app.js","app.json","app.wxss","sitemap.json","data/experiments.js","utils/domain.js","utils/notebook.js","pages/catalogue/index.js","pages/catalogue/index.wxml","pages/catalogue/index.wxss","pages/experiment/index.js","pages/experiment/index.wxml","pages/experiment/index.wxss","pages/notebook/index.js","pages/notebook/index.wxml","pages/notebook/index.wxss"];
 for(const f of required){const p=path.join(root,f);if(!fs.existsSync(p)||!fs.statSync(p).size)throw Error("Missing or empty: "+f)}
 const cfg=JSON.parse(fs.readFileSync(path.join(root,"app.json"),"utf8"));for(const page of cfg.pages)for(const ext of [".js",".wxml",".wxss"])if(!fs.existsSync(path.join(root,page+ext)))throw Error("Missing route asset: "+page+ext);
 const list=loadWxModule(path.join(root,"data/experiments.js")),available=list.filter(x=>x.state==="available");if(list.length!==10||available.length!==6)throw Error("Expected 10 curated models and exactly 6 validated native models");
+const notebook=loadWxModule(path.join(root,"utils/notebook.js"));
+const validNotebookRow={id:1700000000000,experimentId:"p1",experimentName:"抛体运动",note:"观察到射程随角度变化。",createdAt:"2026-12-24T00:00:00.000Z",results:[{label:"射程",display:"104.49",unit:"m"}]};
+const safeNotebook=notebook.normalizeNotebookRecords([validNotebookRow,{...validNotebookRow},{...validNotebookRow,id:1700000000001,note:"x".repeat(2001)},{...validNotebookRow,id:1700000000002,createdAt:"not-a-date"},{...validNotebookRow,id:1700000000003,results:[{label:"",display:"1",unit:"m"}]},null]);
+if(safeNotebook.length!==1||safeNotebook[0].id!==validNotebookRow.id)throw Error("Notebook sanitizer must remove duplicates and malformed local records");
+if(notebook.normalizeNotebookRecords({bad:true}).length!==0)throw Error("Corrupt notebook root must recover to an empty list");
+const many=Array.from({length:105},(_,i)=>({...validNotebookRow,id:1700000001000+i}));
+if(notebook.normalizeNotebookRecords(many).length!==100)throw Error("Notebook history must remain capped at 100 records");
+let longNoteRejected=false;try{notebook.createNotebookRecord({...validNotebookRow,note:"x".repeat(2001)});}catch{longNoteRejected=true;}
+if(!longNoteRejected)throw Error("Oversized notebook observation was accepted");
+const notebookPage=fs.readFileSync(path.join(root,"pages/notebook/index.js"),"utf8");
+const experimentPage=fs.readFileSync(path.join(root,"pages/experiment/index.js"),"utf8");
+if(!notebookPage.includes("normalizeNotebookRecords")||!experimentPage.includes("createNotebookRecord"))throw Error("Notebook sanitizer is not wired into read and write paths");
+
 const d=loadWxModule(path.join(root,"utils/domain.js")),p=d.projectile({v0:32,angle:45,g:9.8});if(Math.abs(p.range-104.48979591836735)>1e-9)throw Error("Projectile reference mismatch");
 if(Math.abs(d.pendulum({length:1,g:9.8})-2.007089923154493)>1e-12)throw Error("Pendulum reference mismatch");
 if(Math.abs(d.spring({mass:1,k:30,x:.6,v:0}).total-5.4)>1e-12)throw Error("Spring energy reference mismatch");
