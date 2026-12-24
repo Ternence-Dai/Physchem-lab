@@ -225,7 +225,7 @@ export function propagateStandardUncertainty(input) {
   // Copy every component through own data descriptors before reading any
   // indexed value. Sparse slots, accessor-backed entries and hidden metadata
   // are rejected without executing caller-provided getters.
-  const componentValues = copyDenseArray(components, components.length, "components");
+  const componentValues = copyDenseArray(components, componentLength, "components");
   if (typeof coverageFactor !== "number" || !Number.isFinite(coverageFactor) || coverageFactor <= 0) {
     throw new RangeError("coverageFactor must be a finite positive number");
   }
