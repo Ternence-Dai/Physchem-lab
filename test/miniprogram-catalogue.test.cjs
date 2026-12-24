@@ -5,7 +5,22 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const experiments = require(path.join(root, "miniprogram/data/experiments.js"));
+function loadWechatModule(relativePath) {
+  const file = path.join(root, relativePath);
+  const moduleRecord = { exports: {} };
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), {
+    module: moduleRecord,
+    exports: moduleRecord.exports,
+    Date,
+    Math,
+    Number,
+    String,
+    Set,
+    Map
+  }, { filename: relativePath, timeout: 1000 });
+  return moduleRecord.exports;
+}
+const experiments = loadWechatModule("miniprogram/data/experiments.js");
 
 test("catalogue contains 108 evidence-register experiments plus two native extensions", () => {
   assert.equal(experiments.length, 110);
