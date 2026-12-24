@@ -1,6 +1,7 @@
 const MAX_RECORDS = 100;
 const MAX_NOTE_LENGTH = 2000;
 const MAX_RESULTS = 30;
+const MAX_PARAMETERS = 20;
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -24,6 +25,7 @@ function normalizeNotebookRecords(value) {
     if (typeof row.note !== "string" || !row.note.trim() || row.note.length > MAX_NOTE_LENGTH) continue;
     if (typeof row.createdAt !== "string" || !Number.isFinite(Date.parse(row.createdAt))) continue;
     if (!Array.isArray(row.results) || row.results.length > MAX_RESULTS) continue;
+
     const results = [];
     let valid = true;
     for (const item of row.results) {
@@ -33,9 +35,63 @@ function normalizeNotebookRecords(value) {
         valid = false;
         break;
       }
-      results.push({ label: item.label.trim(), display: item.display, unit: item.unit });
+      if (item.value !== undefined && (typeof item.value !== "number" || !Number.isFinite(item.value))) {
+        valid = false;
+        break;
+      }
+      const normalizedResult = { label: item.label.trim(), display: item.display, unit: item.unit };
+      if (item.value !== undefined) normalizedResult.value = item.value;
+      results.push(normalizedResult);
     }
     if (!valid) continue;
+
+    const modelId = row.modelId === undefined || row.modelId === null
+      ? ""
+      : typeof row.modelId === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(row.modelId)
+        ? row.modelId
+        : null;
+    const modelVersion = row.modelVersion === undefined || row.modelVersion === null
+      ? ""
+      : typeof row.modelVersion === "string" && row.modelVersion.length <= 40
+        ? row.modelVersion
+        : null;
+    const assumptions = row.assumptions === undefined || row.assumptions === null
+      ? ""
+      : typeof row.assumptions === "string" && row.assumptions.length <= MAX_NOTE_LENGTH
+        ? row.assumptions
+        : null;
+    const equation = row.equation === undefined || row.equation === null
+      ? ""
+      : typeof row.equation === "string" && row.equation.length <= 300
+        ? row.equation
+        : null;
+    if (modelId === null || modelVersion === null || assumptions === null || equation === null) continue;
+
+    const parameters = [];
+    if (row.parameters !== undefined) {
+      if (!Array.isArray(row.parameters) || row.parameters.length > MAX_PARAMETERS) continue;
+      const parameterKeys = new Set();
+      for (const item of row.parameters) {
+        if (!isRecord(item) ||
+            typeof item.key !== "string" || !/^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(item.key) ||
+            parameterKeys.has(item.key) ||
+            typeof item.label !== "string" || !item.label.trim() || item.label.length > 120 ||
+            typeof item.value !== "number" || !Number.isFinite(item.value) ||
+            typeof item.unit !== "string" || item.unit.length > 32) {
+          valid = false;
+          break;
+        }
+        parameterKeys.add(item.key);
+        parameters.push({
+          key: item.key,
+          label: item.label.trim(),
+          value: item.value,
+          unit: item.unit
+        });
+      }
+    }
+    if (!valid) continue;
+
     ids.add(idKey);
     records.push({
       id,
@@ -43,6 +99,11 @@ function normalizeNotebookRecords(value) {
       experimentName: row.experimentName.trim(),
       note: row.note.trim(),
       createdAt: new Date(row.createdAt).toISOString(),
+      modelId,
+      modelVersion,
+      equation,
+      assumptions,
+      parameters,
       results
     });
     if (records.length >= MAX_RECORDS) break;
@@ -73,5 +134,6 @@ module.exports = {
   createNotebookRecord,
   assertNotebookStore,
   MAX_RECORDS,
-  MAX_NOTE_LENGTH
+  MAX_NOTE_LENGTH,
+  MAX_PARAMETERS
 };
