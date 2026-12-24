@@ -19,6 +19,7 @@
       </view>
       <view class="record-note">{{item.note}}</view>
       <view wx:if="{{item.modelId}}" class="record-model">模型：{{item.modelId}} · 版本 {{item.modelVersion}}</view>
+      <view wx:if="{{item.equation}}" class="record-equation">方程：{{item.equation}}</view>
       <view wx:if="{{item.parameters.length}}" class="record-section">
         <text class="record-section-title">计算参数快照</text>
         <block wx:for="{{item.parameters}}" wx:for-item="parameter" wx:key="key">

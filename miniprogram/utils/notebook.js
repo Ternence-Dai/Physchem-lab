@@ -35,7 +35,13 @@ function normalizeNotebookRecords(value) {
         valid = false;
         break;
       }
-      results.push({ label: item.label.trim(), display: item.display, unit: item.unit });
+      if (item.value !== undefined && (typeof item.value !== "number" || !Number.isFinite(item.value))) {
+        valid = false;
+        break;
+      }
+      const normalizedResult = { label: item.label.trim(), display: item.display, unit: item.unit };
+      if (item.value !== undefined) normalizedResult.value = item.value;
+      results.push(normalizedResult);
     }
     if (!valid) continue;
 
@@ -54,7 +60,12 @@ function normalizeNotebookRecords(value) {
       : typeof row.assumptions === "string" && row.assumptions.length <= MAX_NOTE_LENGTH
         ? row.assumptions
         : null;
-    if (modelId === null || modelVersion === null || assumptions === null) continue;
+    const equation = row.equation === undefined || row.equation === null
+      ? ""
+      : typeof row.equation === "string" && row.equation.length <= 300
+        ? row.equation
+        : null;
+    if (modelId === null || modelVersion === null || assumptions === null || equation === null) continue;
 
     const parameters = [];
     if (row.parameters !== undefined) {
@@ -90,6 +101,7 @@ function normalizeNotebookRecords(value) {
       createdAt: new Date(row.createdAt).toISOString(),
       modelId,
       modelVersion,
+      equation,
       assumptions,
       parameters,
       results
