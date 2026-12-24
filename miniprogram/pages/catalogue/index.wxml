@@ -1,1 +1,70 @@
-<view class="page"><view class="hero"><view class="eyebrow">PHYSICAL CHEMISTRY · DIGITAL BENCH</view><view class="hero-title">物理化学<br/>数字实验室</view><view class="hero-sub">把公式变成可操作的实验台。每个结果都标明模型假设、单位与适用边界。</view><view class="hero-line"><view class="line-fill"></view></view><view class="stats"><view><text class="stat-value">108</text><text class="stat-label">Web 实验目录</text></view><view><text class="stat-value">{{availableCount}}</text><text class="stat-label">原生计算已验证</text></view><view><text class="stat-value">{{reviewCount}}</text><text class="stat-label">原生迁移中</text></view></view></view><view class="section-title">实验目录 <text class="muted section-note">SELECT A BENCH</text></view><scroll-view scroll-x class="filters"><view class="filter-row"><block wx:for="{{categories}}" wx:key="*this"><text class="filter {{activeCategory===item?'selected':''}}" data-category="{{item}}" bindtap="chooseCategory">{{item}}</text></block></view></scroll-view><block wx:for="{{experiments}}" wx:key="id"><view class="experiment-card" data-id="{{item.id}}" bindtap="openExperiment"><view class="card-top"><text class="code">{{item.code}}</text><text class="state {{item.state}}">{{item.state==='available'?'原生可计算':'迁移审核中'}}</text></view><view class="card-name">{{item.name}}</view><view class="card-brief">{{item.brief}}</view><view class="card-bottom"><text class="equation">{{item.equation}}</text><text class="arrow">↗</text></view></view></block><view class="footnote">模拟计算 ≠ 实测数据。当前版本仅在本机保存实验记录，不上传实验数据。</view></view>
+<view class="page">
+  <view class="hero">
+    <view class="eyebrow">PHYSICAL CHEMISTRY · DIGITAL BENCH</view>
+    <view class="hero-title">物理化学<br/>数字实验室</view>
+    <view class="hero-sub">完整呈现 108 项证据登记目录，并补充 2 个原生电化学扩展。只有完成原生迁移和独立数值验证的模型才开放计算。</view>
+    <view class="hero-line"><view class="line-fill"></view></view>
+    <view class="stats">
+      <view><text class="stat-value">{{manifestCount}}</text><text class="stat-label">证据登记目录</text></view>
+      <view><text class="stat-value">{{extensionCount}}</text><text class="stat-label">原生扩展项</text></view>
+      <view><text class="stat-value">{{availableCount}}</text><text class="stat-label">原生可计算</text></view>
+      <view><text class="stat-value">{{reviewCount}}</text><text class="stat-label">待迁移审核</text></view>
+    </view>
+  </view>
+
+  <view class="section-title">检索实验 <text class="muted section-note">SEARCH THE BENCH</text></view>
+  <view class="search-box">
+    <text class="search-icon">⌕</text>
+    <input class="search-input" value="{{query}}" bindinput="onSearchInput" placeholder="搜索名称、编号、学科或关键词" confirm-type="search"/>
+    <text wx:if="{{query}}" class="clear-search" bindtap="clearSearch">清除</text>
+  </view>
+  <view class="result-count">当前显示 {{visibleCount}} / {{allExperiments.length}} 项</view>
+
+  <scroll-view scroll-x class="filters">
+    <view class="filter-row">
+      <block wx:for="{{filters}}" wx:key="*this">
+        <text class="filter {{activeFilter===item?'selected':''}}" data-category="{{item}}" bindtap="chooseCategory">{{item}}</text>
+      </block>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{isEmpty}}" class="empty-state">
+    <view class="empty-mark">⌕</view>
+    <view class="empty-title">没有匹配的实验</view>
+    <view class="empty-copy">调整关键词或切换分类后重试。</view>
+    <button class="reset-button" bindtap="clearSearch">清除关键词</button>
+  </view>
+
+  <block wx:for="{{experiments}}" wx:key="id">
+    <view class="experiment-card" data-id="{{item.id}}" bindtap="openExperiment">
+      <view class="card-top">
+        <text class="code">{{item.code}}</text>
+        <text class="state {{item.state}}">{{item.state==='available'?'原生可计算':'原生迁移审核中'}}</text>
+      </view>
+      <view class="card-name">{{item.name}}</view>
+      <view class="card-brief">{{item.brief}}</view>
+      <view class="tags">
+        <text class="category-tag">{{item.category}}</text>
+        <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</text>
+      </view>
+      <view class="evidence-grid">
+        <view class="evidence-item"><text class="evidence-label">公式</text><text>{{item.formulaReferenceLabel}}</text></view>
+        <view class="evidence-item"><text class="evidence-label">独立基准</text><text>{{item.benchmarkLabel}}</text></view>
+        <view class="evidence-item"><text class="evidence-label">模型假设</text><text>{{item.assumptionsLabel}}</text></view>
+        <view class="evidence-item"><text class="evidence-label">实测数据</text><text>{{item.measuredDatasetLabel}}</text></view>
+      </view>
+      <view class="card-meta">
+        <text>{{item.formulaCount}} 条公式</text>
+        <text>{{item.parameterCount}} 个参数</text>
+        <text wx:if="{{item.parameterUnitSummary}}">单位：{{item.parameterUnitSummary}}</text>
+      </view>
+      <view wx:if="{{item.equation}}" class="card-equation">{{item.equation}}</view>
+      <view class="card-bottom">
+        <text class="scope-label">{{item.verificationScopeLabel}}</text>
+        <text class="arrow">进入详情 ↗</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="footnote">证据登记状态不等于实验验证。解析基准用于检查方程实现，不代表实测、标定或真实系统预测精度。未开放的模型不会生成模拟结果。本机笔记不会上传实验数据。</view>
+</view>

@@ -4,7 +4,23 @@ const required=["app.js","app.json","app.wxss","sitemap.json","data/experiments.
 for(const f of required){const p=path.join(root,f);if(!fs.existsSync(p)||!fs.statSync(p).size)throw Error("Missing or empty: "+f)}
 const cfg=JSON.parse(fs.readFileSync(path.join(root,"app.json"),"utf8"));for(const page of cfg.pages)for(const ext of [".js",".wxml",".wxss"])if(!fs.existsSync(path.join(root,page+ext)))throw Error("Missing route asset: "+page+ext);
 const project=JSON.parse(fs.readFileSync(path.join(__dirname,"../project.config.json"),"utf8"));if(project.compileType!=="miniprogram"||project.miniprogramRoot!=="miniprogram/")throw Error("Invalid WeChat project root or compile type");if(project.appid!=="touristappid"&&!/^wx[0-9a-f]{16}$/.test(project.appid))throw Error("Invalid WeChat AppID; use touristappid only for local preview or a real wx AppID");
-const list=loadWxModule(path.join(root,"data/experiments.js")),available=list.filter(x=>x.state==="available");if(list.length!==10||available.length!==6)throw Error("Expected 10 curated models and exactly 6 validated native models");
+const list=loadWxModule(path.join(root,"data/experiments.js")),available=list.filter(x=>x.state==="available");
+if(list.length!==110||new Set(list.map(x=>x.id)).size!==110)throw Error("Expected 108 evidence-register experiments plus two unique native extensions");
+const registered=list.filter(x=>x.catalogueSource==="evidence-register"),extensions=list.filter(x=>x.catalogueSource==="native-extension");
+if(registered.length!==108||extensions.length!==2||extensions.some(x=>!["p9","p10"].includes(x.id)))throw Error("Catalogue source partition must remain 108 registered entries plus p9/p10 extensions");
+if(available.length!==6||available.some(x=>!x.model))throw Error("Only six independently benchmarked native models may be executable");
+const validFormulaStates=new Set(["verified","partially_verified","not_yet_item_verified"]);
+const validBenchmarkStates=new Set(["verified","not_supplied"]);
+for(const item of list){
+ if(!item.id||!item.name||!item.category||!Array.isArray(item.tags)||!Array.isArray(item.parameterUnits))throw Error("Experiment catalogue metadata incomplete: "+(item.id||"unknown"));
+ if(!Number.isInteger(item.formulaCount)||item.formulaCount<0||!Number.isInteger(item.parameterCount)||item.parameterCount<0)throw Error("Experiment formula/parameter counts invalid: "+item.id);
+ if(!validFormulaStates.has(item.formulaReferenceStatus)||!validBenchmarkStates.has(item.independentBenchmarkStatus))throw Error("Experiment evidence state invalid: "+item.id);
+ if(item.state!=="available"&&item.model!==null)throw Error("Unmigrated experiment must not expose a native model: "+item.id);
+ if(item.catalogueSource==="native-extension"&&item.independentBenchmarkStatus!=="verified")throw Error("Native extension is missing an independent calculation regression: "+item.id);
+ if(item.state==="available"&&item.independentBenchmarkStatus!=="verified")throw Error("Executable native model lacks a registered analytic benchmark: "+item.id);
+}
+const nativeIds=available.map(x=>x.id).sort().join(",");
+if(nativeIds!==["p1","p2","p3","p4","p9","p10"].sort().join(","))throw Error("Unexpected set of migrated native calculators");
 const notebook=loadWxModule(path.join(root,"utils/notebook.js"));
 const validNotebookRow={id:1700000000000,experimentId:"p1",experimentName:"抛体运动",note:"观察到射程随角度变化。",createdAt:"2026-12-24T00:00:00.000Z",results:[{label:"射程",display:"104.49",unit:"m"}]};
 const safeNotebook=notebook.normalizeNotebookRecords([validNotebookRow,{...validNotebookRow},{...validNotebookRow,id:1700000000001,note:"x".repeat(2001)},{...validNotebookRow,id:1700000000002,createdAt:"not-a-date"},{...validNotebookRow,id:1700000000003,results:[{label:"",display:"1",unit:"m"}]},null]);
@@ -33,6 +49,33 @@ const notebookWxml=fs.readFileSync(path.join(root,"pages/notebook/index.wxml"),"
 if(!experimentPage.includes("modelId:this.data.experiment.model")||!experimentPage.includes("equation:this.data.experiment.equation")||!experimentPage.includes("parameters:this.data.fields.map")||!experimentPage.includes("value:r.value")||!experimentPage.includes("assumptions:this.data.assumption")||!notebookWxml.includes("item.parameters")||!notebookWxml.includes("item.equation")||!notebookWxml.includes("item.assumptions"))throw Error("Experiment notebook must save and display reproducible model input snapshots");
 if(!experimentPage.includes("[record,...stored]")||!notebookPage.includes("let removed = false"))throw Error("Notebook write/delete paths must preserve unrelated raw rows");
 
+const cataloguePageSource=fs.readFileSync(path.join(root,"pages/catalogue/index.js"),"utf8");
+const catalogueMarkup=fs.readFileSync(path.join(root,"pages/catalogue/index.wxml"),"utf8");
+if(!catalogueMarkup.includes('wx:for="{{experiments}}"')||!catalogueMarkup.includes('bindinput="onSearchInput"')||!catalogueMarkup.includes('bindtap="chooseCategory"')||!catalogueMarkup.includes("item.formulaReferenceLabel")||!catalogueMarkup.includes("item.benchmarkLabel"))throw Error("Catalogue UI must render searchable evidence-aware experiment cards");
+if(!cataloguePageSource.includes("applyFilters()")||!cataloguePageSource.includes("encodeURIComponent(id)"))throw Error("Catalogue search/filter/navigation contract missing");
+let catalogueDefinition;
+const catalogueNavigations=[],catalogueToasts=[];
+vm.runInNewContext(cataloguePageSource,{
+ Page(value){catalogueDefinition=value;},
+ require(name){if(name==="../../data/experiments")return list;throw Error("Unexpected catalogue dependency: "+name);},
+ wx:{navigateTo(value){catalogueNavigations.push(value);},showToast(value){catalogueToasts.push(value);}}
+},{filename:"miniprogram/pages/catalogue/index.js",timeout:1000});
+const catalogueInstance={...catalogueDefinition,data:{...catalogueDefinition.data},setData(patch){this.data={...this.data,...patch};}};
+catalogueInstance.onLoad();
+if(catalogueInstance.data.allExperiments.length!==110||catalogueInstance.data.manifestCount!==108||catalogueInstance.data.extensionCount!==2||catalogueInstance.data.availableCount!==6||catalogueInstance.data.reviewCount!==104)throw Error("Catalogue must expose 108 register entries, 2 native extensions, 6 native models and 104 pending entries");
+catalogueInstance.onSearchInput({detail:{value:"吉布斯自由能"}});
+if(catalogueInstance.data.visibleCount<1||!catalogueInstance.data.experiments.some(x=>x.name==="吉布斯自由能与自发性"))throw Error("Catalogue search did not find the expected chemistry topic");
+catalogueInstance.chooseCategory({currentTarget:{dataset:{category:"化学"}}});
+if(catalogueInstance.data.experiments.some(x=>x.category!=="化学"))throw Error("Chemistry category filter leaked another category");
+catalogueInstance.onSearchInput({detail:{value:"不存在的实验名称"}});
+if(!catalogueInstance.data.isEmpty||catalogueInstance.data.visibleCount!==0)throw Error("Catalogue empty search state was not exposed");
+catalogueInstance.clearSearch();
+catalogueInstance.chooseCategory({currentTarget:{dataset:{category:"全部"}}});
+if(catalogueInstance.data.visibleCount!==110)throw Error("Resetting search and category must restore the complete catalogue");
+catalogueInstance.openExperiment({currentTarget:{dataset:{id:"p10"}}});
+if(catalogueNavigations.length!==1||catalogueNavigations[0].url!=="/pages/experiment/index?id=p10")throw Error("Native experiment navigation failed");
+catalogueInstance.openExperiment({currentTarget:{dataset:{id:"invalid"}}});
+if(catalogueToasts.length!==1)throw Error("Unknown experiment ID must be rejected");
 const d=loadWxModule(path.join(root,"utils/domain.js")),p=d.projectile({v0:32,angle:45,g:9.8});if(Math.abs(p.range-104.48979591836735)>1e-9)throw Error("Projectile reference mismatch");
 if(Math.abs(d.pendulum({length:1,g:9.8})-2.007089923154493)>1e-12)throw Error("Pendulum reference mismatch");
 if(Math.abs(d.spring({mass:1,k:30,x:.6,v:0}).total-5.4)>1e-12)throw Error("Spring energy reference mismatch");
