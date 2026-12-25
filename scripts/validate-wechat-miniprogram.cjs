@@ -35,6 +35,12 @@ const invalidEvidence=notebook.normalizeNotebookRecords([{...reproducibleNoteboo
 if(invalidEvidence.length!==0)throw Error("Notebook accepted oversized evidence metadata");
 const invalidParameters=notebook.normalizeNotebookRecords([{...reproducibleNotebookRow,id:1700000000005,parameters:[{key:"v0",label:"初速度",value:Infinity,unit:"m/s"}]}]);
 if(invalidParameters.length!==0)throw Error("Notebook accepted non-finite reproducibility parameters");
+const manualEntries=notebook.buildManualMeasurementEntries([{label:"射程",unit:"m",measuredValue:"99.75",uncertainty:"0.25"}]);
+const measuredNotebook=notebook.createNotebookRecord({...reproducibleNotebookRow,id:1700000000007,measurementSource:"manual",measurements:manualEntries});
+if(measuredNotebook.measurements.length!==1||Math.abs(measuredNotebook.measurements[0].delta-(99.75-reproducibleNotebookRow.results[0].value))>1e-12||measuredNotebook.measurements[0].uncertainty!==.25)throw Error("Manual measurement snapshot failed model comparison or uncertainty preservation");
+let malformedMeasurementRejected=false;
+try{notebook.buildManualMeasurementEntries([{label:"射程",unit:"m",measuredValue:"0x10",uncertainty:""}]);}catch{malformedMeasurementRejected=true;}
+if(!malformedMeasurementRejected)throw Error("Manual measurement input accepted non-decimal numeric coercion");
 if(notebook.normalizeNotebookRecords({bad:true}).length!==0)throw Error("Corrupt notebook root must be hidden from the normalized view");
 let corruptStoreRejected=false;try{notebook.assertNotebookStore({bad:true});}catch{corruptStoreRejected=true;}
 if(!corruptStoreRejected)throw Error("Corrupt notebook root must block writes rather than be overwritten");
@@ -54,6 +60,8 @@ if(!notebookPage.includes("applyFilters()")||!notebookPage.includes("matchesQuer
 const notebookWxml=fs.readFileSync(path.join(root,"pages/notebook/index.wxml"),"utf8");
 if(!notebookWxml.includes('bindinput="onSearchInput"')||!notebookWxml.includes('bindtap="chooseFilter"')||!notebookWxml.includes('filteredCount')||!notebookWxml.includes('wx:elif="{{filteredCount===0}}"'))throw Error("Notebook search/filter/no-match UI is incomplete.");
 if(!experimentPage.includes("modelId:this.data.experiment.model")||!experimentPage.includes("equation:this.data.experiment.equation")||!experimentPage.includes("parameters:this.data.fields.map")||!experimentPage.includes("value:r.value")||!experimentPage.includes("assumptions:this.data.assumption")||!experimentPage.includes("modelVersion:this.data.experiment.modelVersion")||!experimentPage.includes("catalogueSource:this.data.experiment.catalogueSource")||!experimentPage.includes("independentBenchmarkStatus:this.data.experiment.independentBenchmarkStatus")||!experimentPage.includes("verificationScopeLabel:this.data.experiment.verificationScopeLabel")||!notebookWxml.includes("item.parameters")||!notebookWxml.includes("item.equation")||!notebookWxml.includes("item.assumptions")||!notebookWxml.includes("item.formulaReferenceLabel")||!notebookWxml.includes("item.benchmarkLabel")||!notebookWxml.includes("item.measuredDatasetLabel")||!notebookWxml.includes("item.verificationScopeLabel"))throw Error("Experiment notebook must save and display reproducible model input snapshots");
+const experimentWxml=fs.readFileSync(path.join(root,"pages/experiment/index.wxml"),"utf8");
+if(!experimentPage.includes("onMeasuredInput")||!experimentPage.includes("buildManualMeasurementEntries")||!experimentWxml.includes("MANUAL MEASUREMENT")||!experimentWxml.includes("item.measuredValue")||!experimentWxml.includes("item.uncertainty")||!notebookWxml.includes("item.measurements")||!notebookWxml.includes("measurement.deltaDisplay"))throw Error("Manual measurement capture and model-comparison UI are not fully wired");
 if(!experimentPage.includes("[record,...stored]")||!notebookPage.includes("let removed = false"))throw Error("Notebook write/delete paths must preserve unrelated raw rows");
 
 const cataloguePageSource=fs.readFileSync(path.join(root,"pages/catalogue/index.js"),"utf8");
