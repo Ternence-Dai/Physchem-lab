@@ -1,4 +1,4 @@
-const catalogue=require("../../data/experiments"),domain=require("../../utils/domain"),{normalizeNotebookRecords,createNotebookRecord,assertNotebookStore}=require("../../utils/notebook"),KEY="physchem-mini-notebook-v1";
+const catalogue=require("../../data/experiments"),domain=require("../../utils/domain"),{normalizeNotebookRecords,createNotebookRecord,assertNotebookStore,buildManualMeasurementEntries}=require("../../utils/notebook"),KEY="physchem-mini-notebook-v1";
 const { resolveExperimentRoute } = require("../../utils/experiment-route");
 const defs={
 p1:{fields:[["v0","初速度","m/s",1,60,1,32],["angle","发射角","°",0,90,1,45],["g","重力加速度","m/s²",1.6,20,.1,9.8]],assumption:"理想抛体：忽略空气阻力，发射与落地高度相同。",calc:p=>{const r=domain.projectile(p);return [["水平速度",r.vx,"m/s"],["竖直速度",r.vy,"m/s"],["飞行时间",r.time,"s"],["射程",r.range,"m"],["最大高度",r.height,"m"]]}},
