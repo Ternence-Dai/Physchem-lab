@@ -17,6 +17,13 @@ runInNewContext(source, {
   Math
 }, { filename: "miniprogram/utils/notebook.js", timeout: 1000 });
 const notebook = moduleRecord.exports;
+const experimentDataSource = await readFile(path.join(root, "miniprogram/data/experiments.js"), "utf8");
+const experimentDataModule = { exports: {} };
+runInNewContext(experimentDataSource, {
+  module: experimentDataModule,
+  exports: experimentDataModule.exports
+}, { filename: "miniprogram/data/experiments.js", timeout: 1000 });
+const experiments = experimentDataModule.exports;
 
 const legacyRow = {
   id: 1700000000000,
@@ -40,9 +47,19 @@ test("new notebook snapshots preserve model identity, assumptions and every inpu
     ...legacyRow,
     id: 1700000000001,
     modelId: "projectile",
-    modelVersion: "1",
+    modelVersion: "1.0.0",
     equation: "x=v₀cosθ·t；y=v₀sinθ·t−½gt²",
     assumptions: "忽略空气阻力，发射与落地高度相同。",
+    catalogueSource: "evidence-register",
+    formulaReferenceStatus: "verified",
+    formulaReferenceLabel: "公式来源已逐项核查",
+    assumptionsStatus: "documented",
+    assumptionsLabel: "假设已记录",
+    independentBenchmarkStatus: "verified",
+    benchmarkLabel: "解析基准已登记",
+    measuredDatasetStatus: "not_supplied",
+    measuredDatasetLabel: "未提供实测数据集",
+    verificationScopeLabel: "公式/解析基准口径核查，不代表软件或实验验证",
     parameters: [
       { key: "v0", label: "初速度", value: 32, unit: "m/s" },
       { key: "angle", label: "发射角", value: 45, unit: "°" },
@@ -51,8 +68,13 @@ test("new notebook snapshots preserve model identity, assumptions and every inpu
   };
   const record = notebook.createNotebookRecord(input);
   assert.equal(record.modelId, "projectile");
-  assert.equal(record.modelVersion, "1");
+  assert.equal(record.modelVersion, "1.0.0");
   assert.equal(record.equation, input.equation);
+  assert.equal(record.catalogueSource, "evidence-register");
+  assert.equal(record.formulaReferenceStatus, "verified");
+  assert.equal(record.independentBenchmarkStatus, "verified");
+  assert.equal(record.measuredDatasetStatus, "not_supplied");
+  assert.equal(record.verificationScopeLabel, input.verificationScopeLabel);
   assert.equal(record.assumptions, input.assumptions);
   assert.equal(record.results[0].value, 104.48979591836735);
   assert.equal(record.parameters.length, 3);
@@ -75,6 +97,65 @@ test("notebook sanitizer rejects invalid values, duplicate parameter keys and ov
   assert.throws(() => notebook.createNotebookRecord({ ...base, assumptions: "x".repeat(2001) }), /实验记录内容不完整/);
 });
 
+test("legacy notes receive no fabricated evidence metadata", () => {
+  const record = notebook.normalizeNotebookRecords([legacyRow])[0];
+  assert.equal(record.catalogueSource, "");
+  assert.equal(record.formulaReferenceStatus, "");
+  assert.equal(record.independentBenchmarkStatus, "");
+  assert.equal(record.measuredDatasetStatus, "");
+  assert.equal(record.verificationScopeLabel, "");
+});
+
+test("catalogue evidence snapshots preserve all six native model states", () => {
+  const native = experiments.filter(item => item.state === "available");
+  assert.equal(native.length, 6);
+  assert.ok(native.every(item => item.modelVersion === "1.0.0"));
+  for (const item of native) {
+    const record = notebook.createNotebookRecord({
+      ...legacyRow,
+      id: "evidence-" + item.id,
+      experimentId: item.id,
+      experimentName: item.name,
+      modelId: item.model,
+      modelVersion: item.modelVersion,
+      equation: item.equation,
+      assumptions: "保存时实验页模型假设。",
+      catalogueSource: item.catalogueSource,
+      formulaReferenceStatus: item.formulaReferenceStatus,
+      formulaReferenceLabel: item.formulaReferenceLabel,
+      assumptionsStatus: item.assumptionsStatus,
+      assumptionsLabel: item.assumptionsLabel,
+      independentBenchmarkStatus: item.independentBenchmarkStatus,
+      benchmarkLabel: item.benchmarkLabel,
+      measuredDatasetStatus: item.measuredDatasetStatus,
+      measuredDatasetLabel: item.measuredDatasetLabel,
+      verificationScopeLabel: item.verificationScopeLabel
+    });
+    assert.equal(record.modelVersion, "1.0.0");
+    assert.equal(record.catalogueSource, item.catalogueSource);
+    assert.equal(record.formulaReferenceStatus, item.formulaReferenceStatus);
+    assert.equal(record.independentBenchmarkStatus, item.independentBenchmarkStatus);
+    assert.equal(record.measuredDatasetStatus, item.measuredDatasetStatus);
+    assert.equal(record.verificationScopeLabel, item.verificationScopeLabel);
+  }
+  const nernst = native.find(item => item.id === "p9");
+  assert.equal(nernst.formulaReferenceStatus, "not_yet_item_verified");
+  assert.equal(nernst.independentBenchmarkStatus, "verified");
+  assert.equal(nernst.measuredDatasetStatus, "not_supplied");
+});
+
+test("notebook evidence fields reject oversized or control-character content", () => {
+  const base = {
+    ...legacyRow,
+    id: 1700000000010,
+    catalogueSource: "evidence-register",
+    formulaReferenceLabel: "公式来源已核查",
+    verificationScopeLabel: "范围清晰"
+  };
+  assert.equal(notebook.normalizeNotebookRecords([{ ...base, formulaReferenceLabel: "x".repeat(241) }]).length, 0);
+  assert.equal(notebook.normalizeNotebookRecords([{ ...base, verificationScopeLabel: "ok\\nforged" }]).length, 0);
+});
+
 test("raw storage preservation guard remains strict and does not rewrite damaged rows", () => {
   const raw = [legacyRow, { id: "damaged", note: "partial" }];
   assert.equal(notebook.assertNotebookStore(raw), raw);
@@ -85,6 +166,10 @@ test("experiment save path and notebook UI expose reproducible inputs and model 
   const experiment = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
   const notebookWxml = await readFile(path.join(root, "miniprogram/pages/notebook/index.wxml"), "utf8");
   assert.match(experiment, /modelId:this\.data\.experiment\.model/);
+  assert.match(experiment, /modelVersion:this\.data\.experiment\.modelVersion/);
+  assert.match(experiment, /catalogueSource:this\.data\.experiment\.catalogueSource/);
+  assert.match(experiment, /independentBenchmarkStatus:this\.data\.experiment\.independentBenchmarkStatus/);
+  assert.match(experiment, /verificationScopeLabel:this\.data\.experiment\.verificationScopeLabel/);
   assert.match(experiment, /parameters:this\.data\.fields\.map/);
   assert.match(experiment, /assumptions:this\.data\.assumption/);
   assert.match(notebookWxml, /item\.parameters/);
