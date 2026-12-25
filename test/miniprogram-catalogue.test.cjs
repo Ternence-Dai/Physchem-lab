@@ -57,6 +57,74 @@ test("all catalogue rows preserve evidence and model metadata without implying m
   }
 });
 
+function loadExperimentPage() {
+  let definition;
+  const navigations = [];
+  const toasts = [];
+  const domain = loadWechatModule("miniprogram/utils/domain.js");
+  const notebook = loadWechatModule("miniprogram/utils/notebook.js");
+  const route = loadWechatModule("miniprogram/utils/experiment-route.js");
+  const source = fs.readFileSync(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
+  vm.runInNewContext(source, {
+    Page(value) { definition = value; },
+    require(name) {
+      if (name === "../../data/experiments") return experiments;
+      if (name === "../../utils/domain") return domain;
+      if (name === "../../utils/notebook") return notebook;
+      if (name === "../../utils/experiment-route") return route;
+      throw new Error("Unexpected experiment dependency: " + name);
+    },
+    wx: {
+      showToast(value) { toasts.push(value); },
+      switchTab(value) { navigations.push(value); }
+    },
+    Date,
+    Math,
+    Number,
+    String
+  }, { filename: "miniprogram/pages/experiment/index.js", timeout: 1000 });
+  const page = {
+    ...definition,
+    data: { ...definition.data },
+    setData(patch) { this.data = { ...this.data, ...patch }; }
+  };
+  return { page, navigations, toasts };
+}
+
+test("experiment route resolver rejects missing, blank, malformed and unknown IDs", () => {
+  const route = loadWechatModule("miniprogram/utils/experiment-route.js");
+  const resolve = route.resolveExperimentRoute;
+  for (const options of [undefined, null, {}, { id: "" }, { id: "   " }, { id: 7 }, "p1"]) {
+    assert.equal(resolve(options, experiments).reason, "missing-id");
+  }
+  assert.equal(resolve({ id: "not-a-real-experiment" }, experiments).reason, "unknown-experiment");
+  const valid = resolve({ id: " p1 " }, experiments);
+  assert.equal(valid.valid, true);
+  assert.equal(valid.experiment.id, "p1");
+});
+
+test("invalid experiment deep links return to the tab catalogue without relying on page history", () => {
+  for (const options of [undefined, {}, { id: "" }, { id: "missing" }]) {
+    const { page, navigations, toasts } = loadExperimentPage();
+    page.onLoad(options);
+    assert.equal(navigations.length, 1);
+    assert.equal(navigations[0].url, "/pages/catalogue/index");
+    assert.match(toasts[0].title, /实验条目不存在/);
+    assert.equal(page.data.experiment, null);
+  }
+});
+
+test("valid experiment deep links still initialize the correct native calculator", () => {
+  const { page, navigations, toasts } = loadExperimentPage();
+  page.onLoad({ id: "p1" });
+  assert.equal(page.data.experiment.id, "p1");
+  assert.equal(page.data.canCalculate, true);
+  assert.equal(page.data.fields.length, 3);
+  assert.ok(page.data.results.some(item => item.label === "射程"));
+  assert.equal(navigations.length, 0);
+  assert.equal(toasts.length, 0);
+});
+
 function loadCataloguePage() {
   let definition;
   const navigations = [];

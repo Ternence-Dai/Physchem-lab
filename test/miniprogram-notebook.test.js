@@ -24,6 +24,14 @@ runInNewContext(experimentDataSource, {
   exports: experimentDataModule.exports
 }, { filename: "miniprogram/data/experiments.js", timeout: 1000 });
 const experiments = experimentDataModule.exports;
+const experimentRouteSource = await readFile(path.join(root, "miniprogram/utils/experiment-route.js"), "utf8");
+const experimentRouteModule = { exports: {} };
+runInNewContext(experimentRouteSource, {
+  module: experimentRouteModule,
+  exports: experimentRouteModule.exports,
+  Array
+}, { filename: "miniprogram/utils/experiment-route.js", timeout: 1000 });
+const experimentRoute = experimentRouteModule.exports;
 
 const legacyRow = {
   id: 1700000000000,
@@ -172,6 +180,7 @@ test("experiment page save writes the current model version and evidence provena
         };
       }
       if (name === "../../utils/notebook") return notebook;
+      if (name === "../../utils/experiment-route") return experimentRoute;
       throw new Error("Unexpected experiment page dependency: " + name);
     },
     wx,
