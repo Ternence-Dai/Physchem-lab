@@ -58,7 +58,7 @@ if(!experimentPage.includes("[record,...stored]")||!notebookPage.includes("let r
 
 const cataloguePageSource=fs.readFileSync(path.join(root,"pages/catalogue/index.js"),"utf8");
 const catalogueMarkup=fs.readFileSync(path.join(root,"pages/catalogue/index.wxml"),"utf8");
-if(!catalogueMarkup.includes('wx:for="{{experiments}}"')||!catalogueMarkup.includes('bindinput="onSearchInput"')||!catalogueMarkup.includes('bindtap="chooseCategory"')||!catalogueMarkup.includes("item.formulaReferenceLabel")||!catalogueMarkup.includes("item.benchmarkLabel"))throw Error("Catalogue UI must render searchable evidence-aware experiment cards");
+if(!catalogueMarkup.includes('wx:for="{{experiments}}"')||!catalogueMarkup.includes('bindinput="onSearchInput"')||!catalogueMarkup.includes('bindtap="chooseCategory"')||!catalogueMarkup.includes('bindtap="chooseStateFilter"')||!catalogueMarkup.includes('bindtap="chooseEvidenceFilter"')||!catalogueMarkup.includes("item.formulaReferenceLabel")||!catalogueMarkup.includes("item.benchmarkLabel")||!catalogueMarkup.includes("evidenceFilterOptions")||!catalogueMarkup.includes("stateFilterOptions")||!catalogueMarkup.includes("重置检索与筛选"))throw Error("Catalogue UI must render composable taxonomy, migration-state and scientific-evidence filters");
 if(!cataloguePageSource.includes("applyFilters()")||!cataloguePageSource.includes("encodeURIComponent(id)"))throw Error("Catalogue search/filter/navigation contract missing");
 let catalogueDefinition;
 const catalogueNavigations=[],catalogueToasts=[];
@@ -70,6 +70,27 @@ vm.runInNewContext(cataloguePageSource,{
 const catalogueInstance={...catalogueDefinition,data:{...catalogueDefinition.data},setData(patch){this.data={...this.data,...patch};}};
 catalogueInstance.onLoad();
 if(catalogueInstance.data.allExperiments.length!==110||catalogueInstance.data.manifestCount!==108||catalogueInstance.data.extensionCount!==2||catalogueInstance.data.availableCount!==6||catalogueInstance.data.reviewCount!==104)throw Error("Catalogue must expose 108 register entries, 2 native extensions, 6 native models and 104 pending entries");
+const stateCounts=catalogueInstance.data.stateFilterOptions.map(x=>x.count).join(",");
+if(stateCounts!=="110,6,104")throw Error("Catalogue migration-state facets must reflect 110/6/104 source counts");
+const evidenceOptions=catalogueInstance.data.evidenceFilterOptions;
+for(const [id,count] of [["formula-verified",21],["formula-partial",2],["formula-pending",87],["assumptions-documented",25],["assumptions-unstructured",85],["benchmark-verified",10],["benchmark-missing",100],["measured-supplied",0]]){
+ const option=evidenceOptions.find(x=>x.id===id);
+ if(!option||option.count!==count)throw Error("Catalogue evidence facet count mismatch: "+id);
+}
+catalogueInstance.chooseStateFilter({currentTarget:{dataset:{id:"available"}}});
+if(catalogueInstance.data.visibleCount!==6||catalogueInstance.data.experiments.some(x=>x.state!=="available"))throw Error("Native-model state filter mismatch");
+catalogueInstance.chooseEvidenceFilter({currentTarget:{dataset:{id:"formula-verified"}}});
+if(catalogueInstance.data.visibleCount!==3||catalogueInstance.data.experiments.some(x=>x.formulaReferenceStatus!=="verified"))throw Error("Formula verification filter must compose with model state");
+catalogueInstance.chooseCategory({currentTarget:{dataset:{category:"物理"}}});
+if(catalogueInstance.data.visibleCount!==3||catalogueInstance.data.experiments.some(x=>x.category!=="物理"))throw Error("Taxonomy filter must compose with state and formula evidence");
+catalogueInstance.onSearchInput({detail:{value:"公式来源已逐项核查"}});
+if(catalogueInstance.data.visibleCount!==3)throw Error("Evidence metadata must be searchable as part of the composed filter");
+catalogueInstance.chooseEvidenceFilter({currentTarget:{dataset:{id:"measured-supplied"}}});
+if(catalogueInstance.data.visibleCount!==0||!catalogueInstance.data.isEmpty)throw Error("Measured-data filter must return an honest zero-result state");
+catalogueInstance.chooseStateFilter({currentTarget:{dataset:{id:"invalid"}}});
+if(catalogueInstance.data.activeStateFilter!=="available")throw Error("Unknown model-state filter must be rejected");
+catalogueInstance.resetFilters();
+if(catalogueInstance.data.visibleCount!==110||catalogueInstance.data.activeFilter!=="全部"||catalogueInstance.data.activeStateFilter!=="all"||catalogueInstance.data.activeEvidenceFilter!=="all"||catalogueInstance.data.query!=="")throw Error("Composite filter reset must restore all 110 experiments");
 catalogueInstance.onSearchInput({detail:{value:"吉布斯自由能"}});
 if(catalogueInstance.data.visibleCount<1||!catalogueInstance.data.experiments.some(x=>x.name==="吉布斯自由能与自发性"))throw Error("Catalogue search did not find the expected chemistry topic");
 catalogueInstance.chooseCategory({currentTarget:{dataset:{category:"化学"}}});

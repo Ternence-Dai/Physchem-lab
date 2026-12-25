@@ -18,21 +18,46 @@
     <input class="search-input" value="{{query}}" bindinput="onSearchInput" placeholder="搜索名称、编号、学科或关键词" confirm-type="search"/>
     <text wx:if="{{query}}" class="clear-search" bindtap="clearSearch">清除</text>
   </view>
-  <view class="result-count">当前显示 {{visibleCount}} / {{allExperiments.length}} 项</view>
+  <view class="result-count">当前显示 {{visibleCount}} / {{allExperiments.length}} 项 <text class="active-filter-note" wx:if="{{activeStateFilter!=='all' || activeEvidenceFilter!=='all' || activeFilter!=='全部' || query}}">组合筛选中</text></view>
 
-  <scroll-view scroll-x class="filters">
-    <view class="filter-row">
-      <block wx:for="{{filters}}" wx:key="*this">
-        <text class="filter {{activeFilter===item?'selected':''}}" data-category="{{item}}" bindtap="chooseCategory">{{item}}</text>
-      </block>
-    </view>
-  </scroll-view>
+  <view class="filter-group">
+    <view class="filter-group-title">学科与主题</view>
+    <scroll-view scroll-x class="filters">
+      <view class="filter-row">
+        <block wx:for="{{filters}}" wx:key="*this">
+          <text class="filter {{activeFilter===item?'selected':''}}" data-category="{{item}}" bindtap="chooseCategory">{{item}}</text>
+        </block>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="filter-group">
+    <view class="filter-group-title">原生迁移状态</view>
+    <scroll-view scroll-x class="filters">
+      <view class="filter-row">
+        <block wx:for="{{stateFilterOptions}}" wx:key="id">
+          <text class="filter {{activeStateFilter===item.id?'selected':''}}" data-id="{{item.id}}" bindtap="chooseStateFilter">{{item.label}} · {{item.count}}</text>
+        </block>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="filter-group">
+    <view class="filter-group-title">科学证据状态</view>
+    <scroll-view scroll-x class="filters">
+      <view class="filter-row">
+        <block wx:for="{{evidenceFilterOptions}}" wx:key="id">
+          <text class="filter evidence-filter {{activeEvidenceFilter===item.id?'selected':''}}" data-id="{{item.id}}" bindtap="chooseEvidenceFilter">{{item.label}} · {{item.count}}</text>
+        </block>
+      </view>
+    </scroll-view>
+  </view>
 
   <view wx:if="{{isEmpty}}" class="empty-state">
     <view class="empty-mark">⌕</view>
     <view class="empty-title">没有匹配的实验</view>
     <view class="empty-copy">调整关键词或切换分类后重试。</view>
-    <button class="reset-button" bindtap="clearSearch">清除关键词</button>
+    <button class="reset-button" bindtap="resetFilters">重置检索与筛选</button>
   </view>
 
   <block wx:for="{{experiments}}" wx:key="id">
