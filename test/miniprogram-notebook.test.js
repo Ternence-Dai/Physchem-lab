@@ -357,3 +357,72 @@ test("experiment save path and notebook UI expose reproducible inputs and model 
   assert.match(notebookWxml, /item\.assumptions/);
   assert.match(notebookWxml, /模型输出，非实测/);
 });
+
+
+test("manual measurement entries are validated and compared with the saved model output", () => {
+  const entries = notebook.buildManualMeasurementEntries([
+    { label: "射程", unit: "m", measuredValue: "99.75", uncertainty: "0.25" },
+    { label: "飞行时间", unit: "s", measuredValue: "", uncertainty: "" }
+  ]);
+  assert.deepEqual(entries, [
+    { label: "射程", unit: "m", measuredValue: 99.75, uncertainty: 0.25 }
+  ]);
+
+  const record = notebook.createNotebookRecord({
+    ...legacyRow,
+    id: 1700000000009,
+    results: [{ label: "射程", value: 100, display: "100.00", unit: "m" }],
+    measurementSource: "manual",
+    measurements: entries
+  });
+  assert.equal(record.measurementSource, "manual");
+  assert.equal(record.measurements.length, 1);
+  assert.equal(record.measurements[0].modelValue, 100);
+  assert.equal(record.measurements[0].delta, -0.25);
+  assert.equal(record.measurements[0].measuredDisplay, "99.7500");
+  assert.equal(record.measurements[0].uncertainty, 0.25);
+});
+
+test("manual measurement capture rejects malformed values, unmatched results and unsupported sources", () => {
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "0x10", uncertainty: "" }]), /有限数字/);
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "1", uncertainty: "-0.1" }]), /大于或等于零/);
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "", uncertainty: "0.1" }]), /必须先填写实测值/);
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "Infinity", uncertainty: "" }]), /有限数字/);
+
+  const base = {
+    ...legacyRow,
+    id: 1700000000010,
+    results: [{ label: "Model range", value: 10, display: "10", unit: "m" }],
+    measurements: [{ label: "Different quantity", unit: "m", measuredValue: 9 }]
+  };
+  assert.throws(() => notebook.createNotebookRecord({ ...base, measurementSource: "manual" }), /实验记录内容不完整/);
+  assert.throws(() => notebook.createNotebookRecord({
+    ...base,
+    measurements: [{ label: "Model range", unit: "m", measuredValue: 9 }],
+    measurementSource: "sensor-auto"
+  }), /实验记录内容不完整/);
+  assert.throws(() => notebook.createNotebookRecord({
+    ...base,
+    measurements: [{ label: "Model range", unit: "m", measuredValue: 9, uncertainty: -1 }],
+    measurementSource: "manual"
+  }), /实验记录内容不完整/);
+});
+
+test("legacy records remain readable without fabricated measurement metadata", () => {
+  const record = notebook.normalizeNotebookRecords([legacyRow])[0];
+  assert.equal(record.measurementSource, "");
+  assert.deepEqual(Array.from(record.measurements), []);
+});
+
+test("experiment and notebook UI expose manual measurements and explicit residual labels", async () => {
+  const experiment = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
+  const experimentMarkup = await readFile(path.join(root, "miniprogram/pages/experiment/index.wxml"), "utf8");
+  const notebookMarkup = await readFile(path.join(root, "miniprogram/pages/notebook/index.wxml"), "utf8");
+  assert.match(experiment, /buildManualMeasurementEntries/);
+  assert.match(experiment, /measurementSource: measurements.length \? "manual" : ""/);
+  assert.match(experimentMarkup, /bindinput="onMeasuredInput"/);
+  assert.match(experimentMarkup, /MANUAL MEASUREMENT/);
+  assert.match(notebookMarkup, /item\.measurements/);
+  assert.match(notebookMarkup, /measurement\.deltaDisplay/);
+  assert.match(notebookMarkup, /未经过仪器\/数据文件核验/);
+});
