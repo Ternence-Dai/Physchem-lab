@@ -111,15 +111,22 @@ test("catalogue evidence and model-state filters compose with category and full-
 
   page.chooseEvidenceFilter({ currentTarget: { dataset: { id: "formula-verified" } } });
   assert.ok(page.data.experiments.every(item => item.formulaReferenceStatus === "verified"));
-  assert.equal(page.data.visibleCount, 4);
+  assert.equal(page.data.visibleCount, 3);
 
+  page.chooseCategory({ currentTarget: { dataset: { category: "物理" } } });
+  assert.ok(page.data.experiments.every(item => item.category === "物理"));
+  assert.equal(page.data.visibleCount, 3);
+
+  page.onSearchInput({ detail: { value: "公式来源已逐项核查" } });
+  assert.equal(page.data.visibleCount, 3);
+
+  page.resetFilters();
+  page.chooseStateFilter({ currentTarget: { dataset: { id: "available" } } });
+  page.chooseEvidenceFilter({ currentTarget: { dataset: { id: "benchmark-verified" } } });
   page.chooseCategory({ currentTarget: { dataset: { category: "化学" } } });
-  assert.ok(page.data.experiments.every(item => item.category === "化学"));
-  assert.equal(page.data.visibleCount, 2);
-
   page.onSearchInput({ detail: { value: "原生解析基准已登记" } });
-  assert.equal(page.data.visibleCount, 1);
-  assert.equal(page.data.experiments[0].id, "p10");
+  assert.equal(page.data.visibleCount, 2);
+  assert.deepEqual(page.data.experiments.map(item => item.id).sort(), ["p10", "p9"]);
 
   page.chooseEvidenceFilter({ currentTarget: { dataset: { id: "measured-supplied" } } });
   assert.equal(page.data.visibleCount, 0);
