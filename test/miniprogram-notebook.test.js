@@ -424,5 +424,81 @@ test("experiment and notebook UI expose manual measurements and explicit residua
   assert.match(experimentMarkup, /MANUAL MEASUREMENT/);
   assert.match(notebookMarkup, /item\.measurements/);
   assert.match(notebookMarkup, /measurement\.deltaDisplay/);
-  assert.match(notebookMarkup, /未经过仪器\/数据文件核验/);
+  assert.match(notebookMarkup, /未经仪器\\/数据文件核验/);
+});
+
+
+test("experiment page saves a manual measurement, uncertainty and model residual into the notebook", async () => {
+  const domainSource = await readFile(path.join(root, "miniprogram/utils/domain.js"), "utf8");
+  const domainModule = { exports: {} };
+  runInNewContext(domainSource, {
+    module: domainModule,
+    exports: domainModule.exports,
+    Math,
+    Number,
+    Error
+  }, { filename: "miniprogram/utils/domain.js", timeout: 1000 });
+
+  const experimentSource = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
+  let definition;
+  let stored = [];
+  const toasts = [];
+  const wx = {
+    getStorageSync(key) { assert.equal(key, "physchem-mini-notebook-v1"); return stored; },
+    setStorageSync(key, value) { assert.equal(key, "physchem-mini-notebook-v1"); stored = value; },
+    showToast(value) { toasts.push(value); },
+    switchTab() {}
+  };
+  runInNewContext(experimentSource, {
+    Page(value) { definition = value; },
+    require(name) {
+      if (name === "../../data/experiments") return experiments;
+      if (name === "../../utils/domain") return domainModule.exports;
+      if (name === "../../utils/notebook") return notebook;
+      if (name === "../../utils/experiment-route") return experimentRoute;
+      throw new Error("Unexpected experiment page dependency: " + name);
+    },
+    wx,
+    Date,
+    Number,
+    String,
+    Set,
+    Object
+  }, { filename: "miniprogram/pages/experiment/index.js", timeout: 1000 });
+
+  const page = {
+    ...definition,
+    data: { ...definition.data },
+    setData(patch) { this.data = { ...this.data, ...patch }; }
+  };
+  page.onLoad({ id: "p1" });
+  assert.equal(page.data.canCalculate, true);
+  assert.equal(page.data.measurementInputs.length, 5);
+  page.onMeasuredInput({
+    currentTarget: { dataset: { index: "0", field: "measuredValue" } },
+    detail: { value: "22.6" }
+  });
+  page.onMeasuredInput({
+    currentTarget: { dataset: { index: "0", field: "uncertainty" } },
+    detail: { value: "0.1" }
+  });
+  page.onNoteInput({ detail: { value: "人工测量记录：与理想模型存在小幅偏差。" } });
+  page.saveNote();
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].measurementSource, "manual");
+  assert.equal(stored[0].measurements[0].label, "水平速度");
+  assert.equal(stored[0].measurements[0].measuredValue, 22.6);
+  assert.equal(stored[0].measurements[0].uncertainty, 0.1);
+  assert.ok(Number.isFinite(stored[0].measurements[0].delta));
+  assert.equal(stored[0].measurements[0].modelValue, stored[0].results[0].value);
+  assert.equal(page.data.measurementInputs[0].measuredValue, "");
+
+  page.onMeasuredInput({
+    currentTarget: { dataset: { index: "0", field: "measuredValue" } },
+    detail: { value: "0x10" }
+  });
+  page.onNoteInput({ detail: { value: "不合法数值应被拒绝。" } });
+  page.saveNote();
+  assert.equal(stored.length, 1);
+  assert.match(page.data.measurementError, /有限数字/);
 });
