@@ -94,6 +94,57 @@ test("catalogue search finds names and topic tags and combines with category fil
   assert.ok(page.data.experiments.every(item => item.category === "化学"));
 });
 
+test("catalogue evidence and model-state filters compose with category and full-text evidence search", () => {
+  const { page } = loadCataloguePage();
+  page.onLoad();
+  assert.deepEqual(page.data.stateFilterOptions.map(item => item.count), [110, 6, 104]);
+  const formulaCounts = page.data.evidenceFilterOptions;
+  assert.equal(formulaCounts.find(item => item.id === "formula-verified").count, 21);
+  assert.equal(formulaCounts.find(item => item.id === "formula-partial").count, 2);
+  assert.equal(formulaCounts.find(item => item.id === "formula-pending").count, 87);
+  assert.equal(formulaCounts.find(item => item.id === "benchmark-verified").count, 10);
+  assert.equal(formulaCounts.find(item => item.id === "measured-supplied").count, 0);
+
+  page.chooseStateFilter({ currentTarget: { dataset: { id: "available" } } });
+  assert.equal(page.data.visibleCount, 6);
+  assert.ok(page.data.experiments.every(item => item.state === "available"));
+
+  page.chooseEvidenceFilter({ currentTarget: { dataset: { id: "formula-verified" } } });
+  assert.ok(page.data.experiments.every(item => item.formulaReferenceStatus === "verified"));
+  assert.equal(page.data.visibleCount, 4);
+
+  page.chooseCategory({ currentTarget: { dataset: { category: "化学" } } });
+  assert.ok(page.data.experiments.every(item => item.category === "化学"));
+  assert.equal(page.data.visibleCount, 2);
+
+  page.onSearchInput({ detail: { value: "原生解析基准已登记" } });
+  assert.equal(page.data.visibleCount, 1);
+  assert.equal(page.data.experiments[0].id, "p10");
+
+  page.chooseEvidenceFilter({ currentTarget: { dataset: { id: "measured-supplied" } } });
+  assert.equal(page.data.visibleCount, 0);
+  assert.equal(page.data.isEmpty, true);
+});
+
+test("catalogue filters reject unknown facets and reset restores all 110 entries", () => {
+  const { page } = loadCataloguePage();
+  page.onLoad();
+  page.chooseStateFilter({ currentTarget: { dataset: { id: "unknown" } } });
+  page.chooseEvidenceFilter({ currentTarget: { dataset: { id: "unknown" } } });
+  assert.equal(page.data.activeStateFilter, "all");
+  assert.equal(page.data.activeEvidenceFilter, "all");
+  page.onSearchInput({ detail: { value: "不存在的实验" } });
+  page.chooseStateFilter({ currentTarget: { dataset: { id: "review" } } });
+  assert.equal(page.data.visibleCount, 0);
+  page.resetFilters();
+  assert.equal(page.data.query, "");
+  assert.equal(page.data.activeFilter, "全部");
+  assert.equal(page.data.activeStateFilter, "all");
+  assert.equal(page.data.activeEvidenceFilter, "all");
+  assert.equal(page.data.visibleCount, 110);
+  assert.equal(page.data.isEmpty, false);
+});
+
 test("catalogue exposes empty and reset states and rejects unknown route IDs", () => {
   const { page, navigations, toasts } = loadCataloguePage();
   page.onLoad();
@@ -116,6 +167,11 @@ test("catalogue UI surfaces search, evidence state and migration boundaries", ()
   assert.match(wxml, /item\.benchmarkLabel/);
   assert.match(wxml, /item\.assumptionsLabel/);
   assert.match(wxml, /item\.measuredDatasetLabel/);
+  assert.match(wxml, /bindtap="chooseStateFilter"/);
+  assert.match(wxml, /bindtap="chooseEvidenceFilter"/);
+  assert.match(wxml, /stateFilterOptions/);
+  assert.match(wxml, /evidenceFilterOptions/);
+  assert.match(wxml, /重置检索与筛选/);
   assert.match(wxml, /原生迁移审核中/);
   assert.match(wxml, /108 项证据登记目录/);
 });
