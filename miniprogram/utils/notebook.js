@@ -24,7 +24,7 @@ function buildManualMeasurementEntries(inputs) {
     }
     const label = input.label.trim();
     const unit = input.unit;
-    const key = label + "\\u0000" + unit;
+    const key = label + String.fromCharCode(0) + unit;
     if (seen.has(key)) throw new Error("同一结果不能重复录入实测值");
     seen.add(key);
 
@@ -69,7 +69,7 @@ function normalizeMeasurementSnapshot(row, results) {
         item.label.length > 120 || typeof item.unit !== "string" || item.unit.length > 32 ||
         typeof item.measuredValue !== "number" || !Number.isFinite(item.measuredValue)) return null;
     const label = item.label.trim();
-    const key = label + "\\u0000" + item.unit;
+    const key = label + String.fromCharCode(0) + item.unit;
     if (seen.has(key)) return null;
     seen.add(key);
     if (item.uncertainty !== undefined &&
