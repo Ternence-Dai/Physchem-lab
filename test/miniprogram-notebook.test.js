@@ -354,8 +354,8 @@ test("experiment save path and notebook UI expose reproducible inputs and model 
   assert.ok(experiment.includes("parameters: this.data.fields.map"));
   assert.ok(experiment.includes("assumptions: this.data.assumption"));
   assert.ok(experiment.includes("buildManualMeasurementEntries"));
-  assert.match(notebookWxml, /item\\.parameters/);
-  assert.match(notebookWxml, /item\\.assumptions/);
+  assert.ok(notebookWxml.includes("item.parameters"));
+  assert.ok(notebookWxml.includes("item.assumptions"));
   assert.match(notebookWxml, /模型输出，非实测/);
 });
 
