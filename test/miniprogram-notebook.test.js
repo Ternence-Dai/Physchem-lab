@@ -144,6 +144,71 @@ test("catalogue evidence snapshots preserve all six native model states", () => 
   assert.equal(nernst.measuredDatasetStatus, "not_supplied");
 });
 
+test("experiment page save writes the current model version and evidence provenance to device storage", async () => {
+  const experimentPageSource = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
+  const p9 = experiments.find(item => item.id === "p9");
+  let definition;
+  let stored = null;
+  const toastMessages = [];
+  const wx = {
+    getStorageSync(key) {
+      assert.equal(key, "physchem-mini-notebook-v1");
+      return stored;
+    },
+    setStorageSync(key, value) {
+      assert.equal(key, "physchem-mini-notebook-v1");
+      stored = value;
+    },
+    showToast(value) { toastMessages.push(value); }
+  };
+  runInNewContext(experimentPageSource, {
+    Page(value) { definition = value; },
+    require(name) {
+      if (name === "../../data/experiments") return experiments;
+      if (name === "../../utils/domain") {
+        return {
+          nernstPotentialFromLog10Quotient() { return 0.28084065031318817; },
+          faradayElectrolysis() { return { chargeC: 1, electronMoles: 1, productMoles: 1, theoreticalMassG: 1, efficiencyAdjustedMassG: 1 }; }
+        };
+      }
+      if (name === "../../utils/notebook") return notebook;
+      throw new Error("Unexpected experiment page dependency: " + name);
+    },
+    wx,
+    Date,
+    Number,
+    Math
+  }, { filename: "miniprogram/pages/experiment/index.js", timeout: 1000 });
+  const page = {
+    ...definition,
+    data: {
+      ...definition.data,
+      experiment: p9,
+      assumption: "Q 由热力学活度定义。",
+      fields: [
+        { key: "standardPotentialV", label: "标准电势 E°", value: 0.34, unit: "V" },
+        { key: "electronCount", label: "电子转移数 n", value: 1, unit: "e⁻" }
+      ],
+      results: [{ label: "反应电势 E", value: 0.28084065031318817, display: "0.28084", unit: "V" }],
+      note: "本次记录核对 p9 模型证据状态。"
+    },
+    setData(patch) { this.data = { ...this.data, ...patch }; }
+  };
+  page.saveNote();
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].modelId, "nernstPotential");
+  assert.equal(stored[0].modelVersion, "1.0.0");
+  assert.equal(stored[0].catalogueSource, "native-extension");
+  assert.equal(stored[0].formulaReferenceStatus, "not_yet_item_verified");
+  assert.equal(stored[0].independentBenchmarkStatus, "verified");
+  assert.equal(stored[0].measuredDatasetStatus, "not_supplied");
+  assert.equal(stored[0].verificationScopeLabel, p9.verificationScopeLabel);
+  assert.equal(stored[0].parameters.length, 2);
+  assert.equal(stored[0].results[0].value, 0.28084065031318817);
+  assert.equal(page.data.note, "");
+  assert.match(toastMessages.at(-1).title, /保存在本机/);
+});
+
 test("notebook evidence fields reject oversized or control-character content", () => {
   const base = {
     ...legacyRow,
@@ -153,7 +218,7 @@ test("notebook evidence fields reject oversized or control-character content", (
     verificationScopeLabel: "范围清晰"
   };
   assert.equal(notebook.normalizeNotebookRecords([{ ...base, formulaReferenceLabel: "x".repeat(241) }]).length, 0);
-  assert.equal(notebook.normalizeNotebookRecords([{ ...base, verificationScopeLabel: "ok\\nforged" }]).length, 0);
+  assert.equal(notebook.normalizeNotebookRecords([{ ...base, verificationScopeLabel: "ok\nforged" }]).length, 0);
 });
 
 test("raw storage preservation guard remains strict and does not rewrite damaged rows", () => {
