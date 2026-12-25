@@ -28,7 +28,7 @@ function normalizeEvidenceSnapshot(row) {
       snapshot[key] = "";
       continue;
     }
-    if (typeof value !== "string" || value.length > limit || /[\\x00-\\x1f\\x7f]/.test(value)) {
+    if (typeof value !== "string" || value.length > limit || /[\x00-\x1f\x7f]/.test(value)) {
       return null;
     }
     snapshot[key] = value.trim();
