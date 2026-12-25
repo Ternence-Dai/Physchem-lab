@@ -7,7 +7,7 @@ const MAX_MEASUREMENTS = 30;
 function parseFiniteDecimalInput(value) {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const raw = String(value).trim();
-  if (!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(raw)) return null;
+  if (!/^[+-]?(?:[0-9]+([.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(raw)) return null;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : null;
 }
