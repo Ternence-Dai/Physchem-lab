@@ -2,6 +2,101 @@ const MAX_RECORDS = 100;
 const MAX_NOTE_LENGTH = 2000;
 const MAX_RESULTS = 30;
 const MAX_PARAMETERS = 20;
+const MAX_MEASUREMENTS = 30;
+
+function parseFiniteDecimalInput(value) {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const raw = String(value).trim();
+  if (!/^[+-]?(?:[0-9]+([.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function buildManualMeasurementEntries(inputs) {
+  if (!Array.isArray(inputs)) throw new Error("实测数据格式无效");
+  if (inputs.length > MAX_MEASUREMENTS) throw new Error("实测数据项目过多");
+  const seen = new Set();
+  const entries = [];
+  for (const input of inputs) {
+    if (!isRecord(input) || typeof input.label !== "string" || !input.label.trim() ||
+        input.label.length > 120 || typeof input.unit !== "string" || input.unit.length > 32) {
+      throw new Error("实测项目名称或单位无效");
+    }
+    const label = input.label.trim();
+    const unit = input.unit;
+    const key = label + String.fromCharCode(0) + unit;
+    if (seen.has(key)) throw new Error("同一结果不能重复录入实测值");
+    seen.add(key);
+
+    const measuredRaw = typeof input.measuredValue === "string" ? input.measuredValue.trim() : "";
+    const uncertaintyRaw = typeof input.uncertainty === "string" ? input.uncertainty.trim() : "";
+    if (!measuredRaw && !uncertaintyRaw) continue;
+    if (!measuredRaw) throw new Error("填写测量不确定度前，必须先填写实测值");
+
+    const measuredValue = parseFiniteDecimalInput(measuredRaw);
+    if (measuredValue === null) throw new Error(label + "：实测值必须是有限数字");
+    const entry = { label, unit, measuredValue };
+    if (uncertaintyRaw) {
+      const uncertainty = parseFiniteDecimalInput(uncertaintyRaw);
+      if (uncertainty === null || uncertainty < 0) throw new Error(label + "：不确定度必须是大于或等于零的有限数字");
+      entry.uncertainty = uncertainty;
+    }
+    entries.push(entry);
+  }
+  return entries;
+}
+
+function normalizeMeasurementSnapshot(row, results) {
+  const raw = row.measurements;
+  const source = row.measurementSource;
+  if (raw === undefined || raw === null) {
+    return source === undefined || source === null || source === ""
+      ? { measurementSource: "", measurements: [] }
+      : null;
+  }
+  if (!Array.isArray(raw) || raw.length > MAX_MEASUREMENTS) return null;
+  if (raw.length === 0) {
+    return source === undefined || source === null || source === ""
+      ? { measurementSource: "", measurements: [] }
+      : null;
+  }
+  if (source !== "manual") return null;
+
+  const seen = new Set();
+  const measurements = [];
+  for (const item of raw) {
+    if (!isRecord(item) || typeof item.label !== "string" || !item.label.trim() ||
+        item.label.length > 120 || typeof item.unit !== "string" || item.unit.length > 32 ||
+        typeof item.measuredValue !== "number" || !Number.isFinite(item.measuredValue)) return null;
+    const label = item.label.trim();
+    const key = label + String.fromCharCode(0) + item.unit;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    if (item.uncertainty !== undefined &&
+        (typeof item.uncertainty !== "number" || !Number.isFinite(item.uncertainty) || item.uncertainty < 0)) return null;
+
+    const prediction = results.find(result => result.label === label && result.unit === item.unit &&
+      typeof result.value === "number" && Number.isFinite(result.value));
+    if (!prediction) return null;
+    const delta = item.measuredValue - prediction.value;
+    if (!Number.isFinite(delta)) return null;
+    measurements.push({
+      label,
+      unit: item.unit,
+      measuredValue: item.measuredValue,
+      measuredDisplay: item.measuredValue.toPrecision(6),
+      ...(item.uncertainty !== undefined ? {
+        uncertainty: item.uncertainty,
+        uncertaintyDisplay: item.uncertainty.toPrecision(4)
+      } : {}),
+      modelValue: prediction.value,
+      modelDisplay: prediction.value.toPrecision(6),
+      delta,
+      deltaDisplay: delta.toPrecision(6)
+    });
+  }
+  return { measurementSource: "manual", measurements };
+}
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -74,6 +169,9 @@ function normalizeNotebookRecords(value) {
     }
     if (!valid) continue;
 
+    const measurementSnapshot = normalizeMeasurementSnapshot(row, results);
+    if (!measurementSnapshot) continue;
+
     const modelId = row.modelId === undefined || row.modelId === null
       ? ""
       : typeof row.modelId === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(row.modelId)
@@ -136,7 +234,8 @@ function normalizeNotebookRecords(value) {
       assumptions,
       ...evidenceSnapshot,
       parameters,
-      results
+      results,
+      ...measurementSnapshot
     });
     if (records.length >= MAX_RECORDS) break;
   }
@@ -168,5 +267,7 @@ module.exports = {
   MAX_RECORDS,
   MAX_NOTE_LENGTH,
   MAX_PARAMETERS,
-  EVIDENCE_TEXT_LIMITS
+  EVIDENCE_TEXT_LIMITS,
+  MAX_MEASUREMENTS,
+  buildManualMeasurementEntries
 };

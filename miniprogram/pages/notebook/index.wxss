@@ -10,3 +10,11 @@
 .filter-count{min-width:25rpx;padding:2rpx 5rpx;border-radius:12rpx;background:#2a3d49;text-align:center;font-size:16rpx}
 .filter-chip.active .filter-count{background:#69532f;color:#fff}
 .reset-empty{margin-top:20rpx;color:#e6c780;border:1rpx solid #9b7b45;background:#282b2c;font-size:19rpx}
+
+.record-measurements{border-top-color:#6e5b33}
+.record-measurement-source{margin-top:9rpx;color:#c3a96e;font-size:18rpx;line-height:1.5}
+.record-measurement-row{margin-top:12rpx;padding:13rpx;border:1rpx solid #3c4c55;border-radius:9rpx;background:#14232d}
+.record-measurement-name{color:#e8d19a;font-size:21rpx;font-weight:750}
+.record-measurement-value,.record-measurement-detail,.record-measurement-delta{margin-top:7rpx;color:#b6c7d2;font-size:19rpx;line-height:1.5}
+.record-measurement-delta{color:#8ed7c8;font-weight:700}
+.record-measurement-disclaimer{margin-top:10rpx;color:#8195a2;font-size:17rpx;line-height:1.6}

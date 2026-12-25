@@ -346,14 +346,160 @@ test("raw storage preservation guard remains strict and does not rewrite damaged
 test("experiment save path and notebook UI expose reproducible inputs and model assumptions", async () => {
   const experiment = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
   const notebookWxml = await readFile(path.join(root, "miniprogram/pages/notebook/index.wxml"), "utf8");
-  assert.match(experiment, /modelId:this\.data\.experiment\.model/);
-  assert.match(experiment, /modelVersion:this\.data\.experiment\.modelVersion/);
-  assert.match(experiment, /catalogueSource:this\.data\.experiment\.catalogueSource/);
-  assert.match(experiment, /independentBenchmarkStatus:this\.data\.experiment\.independentBenchmarkStatus/);
-  assert.match(experiment, /verificationScopeLabel:this\.data\.experiment\.verificationScopeLabel/);
-  assert.match(experiment, /parameters:this\.data\.fields\.map/);
-  assert.match(experiment, /assumptions:this\.data\.assumption/);
-  assert.match(notebookWxml, /item\.parameters/);
-  assert.match(notebookWxml, /item\.assumptions/);
+  assert.ok(experiment.includes("modelId: item.model"));
+  assert.ok(experiment.includes("modelVersion: item.modelVersion"));
+  assert.ok(experiment.includes("catalogueSource: item.catalogueSource"));
+  assert.ok(experiment.includes("independentBenchmarkStatus: item.independentBenchmarkStatus"));
+  assert.ok(experiment.includes("verificationScopeLabel: item.verificationScopeLabel"));
+  assert.ok(experiment.includes("parameters: this.data.fields.map"));
+  assert.ok(experiment.includes("assumptions: this.data.assumption"));
+  assert.ok(experiment.includes("buildManualMeasurementEntries"));
+  assert.ok(notebookWxml.includes("item.parameters"));
+  assert.ok(notebookWxml.includes("item.assumptions"));
   assert.match(notebookWxml, /模型输出，非实测/);
+});
+
+
+test("manual measurement entries are validated and compared with the saved model output", () => {
+  const entries = notebook.buildManualMeasurementEntries([
+    { label: "射程", unit: "m", measuredValue: "99.75", uncertainty: "0.25" },
+    { label: "飞行时间", unit: "s", measuredValue: "", uncertainty: "" }
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(entries)), [
+    { label: "射程", unit: "m", measuredValue: 99.75, uncertainty: 0.25 }
+  ]);
+
+  const record = notebook.createNotebookRecord({
+    ...legacyRow,
+    id: 1700000000009,
+    results: [{ label: "射程", value: 100, display: "100.00", unit: "m" }],
+    measurementSource: "manual",
+    measurements: entries
+  });
+  assert.equal(record.measurementSource, "manual");
+  assert.equal(record.measurements.length, 1);
+  assert.equal(record.measurements[0].modelValue, 100);
+  assert.equal(record.measurements[0].delta, -0.25);
+  assert.equal(record.measurements[0].measuredDisplay, "99.7500");
+  assert.equal(record.measurements[0].uncertainty, 0.25);
+});
+
+test("manual measurement capture rejects malformed values, unmatched results and unsupported sources", () => {
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "0x10", uncertainty: "" }]), /有限数字/);
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "1", uncertainty: "-0.1" }]), /大于或等于零/);
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "", uncertainty: "0.1" }]), /必须先填写实测值/);
+  assert.throws(() => notebook.buildManualMeasurementEntries([{ label: "R", unit: "m", measuredValue: "Infinity", uncertainty: "" }]), /有限数字/);
+
+  const base = {
+    ...legacyRow,
+    id: 1700000000010,
+    results: [{ label: "Model range", value: 10, display: "10", unit: "m" }],
+    measurements: [{ label: "Different quantity", unit: "m", measuredValue: 9 }]
+  };
+  assert.throws(() => notebook.createNotebookRecord({ ...base, measurementSource: "manual" }), /实验记录内容不完整/);
+  assert.throws(() => notebook.createNotebookRecord({
+    ...base,
+    measurements: [{ label: "Model range", unit: "m", measuredValue: 9 }],
+    measurementSource: "sensor-auto"
+  }), /实验记录内容不完整/);
+  assert.throws(() => notebook.createNotebookRecord({
+    ...base,
+    measurements: [{ label: "Model range", unit: "m", measuredValue: 9, uncertainty: -1 }],
+    measurementSource: "manual"
+  }), /实验记录内容不完整/);
+});
+
+test("legacy records remain readable without fabricated measurement metadata", () => {
+  const record = notebook.normalizeNotebookRecords([legacyRow])[0];
+  assert.equal(record.measurementSource, "");
+  assert.deepEqual(Array.from(record.measurements), []);
+});
+
+test("experiment and notebook UI expose manual measurements and explicit residual labels", async () => {
+  const experiment = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
+  const experimentMarkup = await readFile(path.join(root, "miniprogram/pages/experiment/index.wxml"), "utf8");
+  const notebookMarkup = await readFile(path.join(root, "miniprogram/pages/notebook/index.wxml"), "utf8");
+  assert.match(experiment, /buildManualMeasurementEntries/);
+  assert.match(experiment, /measurementSource: measurements.length \? "manual" : ""/);
+  assert.match(experimentMarkup, /bindinput="onMeasuredInput"/);
+  assert.match(experimentMarkup, /MANUAL MEASUREMENT/);
+  assert.ok(notebookMarkup.includes("未经仪器/数据文件核验"));
+  assert.match(notebookMarkup, /measurement\.deltaDisplay/);
+
+});
+
+
+test("experiment page saves a manual measurement, uncertainty and model residual into the notebook", async () => {
+  const domainSource = await readFile(path.join(root, "miniprogram/utils/domain.js"), "utf8");
+  const domainModule = { exports: {} };
+  runInNewContext(domainSource, {
+    module: domainModule,
+    exports: domainModule.exports,
+    Math,
+    Number,
+    Error
+  }, { filename: "miniprogram/utils/domain.js", timeout: 1000 });
+
+  const experimentSource = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
+  let definition;
+  let stored = [];
+  const toasts = [];
+  const wx = {
+    getStorageSync(key) { assert.equal(key, "physchem-mini-notebook-v1"); return stored; },
+    setStorageSync(key, value) { assert.equal(key, "physchem-mini-notebook-v1"); stored = value; },
+    showToast(value) { toasts.push(value); },
+    switchTab() {}
+  };
+  runInNewContext(experimentSource, {
+    Page(value) { definition = value; },
+    require(name) {
+      if (name === "../../data/experiments") return experiments;
+      if (name === "../../utils/domain") return domainModule.exports;
+      if (name === "../../utils/notebook") return notebook;
+      if (name === "../../utils/experiment-route") return experimentRoute;
+      throw new Error("Unexpected experiment page dependency: " + name);
+    },
+    wx,
+    Date,
+    Number,
+    String,
+    Set,
+    Object
+  }, { filename: "miniprogram/pages/experiment/index.js", timeout: 1000 });
+
+  const page = {
+    ...definition,
+    data: { ...definition.data },
+    setData(patch) { this.data = { ...this.data, ...patch }; }
+  };
+  page.onLoad({ id: "p1" });
+  assert.equal(page.data.canCalculate, true);
+  assert.equal(page.data.measurementInputs.length, 5);
+  page.onMeasuredInput({
+    currentTarget: { dataset: { index: "0", field: "measuredValue" } },
+    detail: { value: "22.6" }
+  });
+  page.onMeasuredInput({
+    currentTarget: { dataset: { index: "0", field: "uncertainty" } },
+    detail: { value: "0.1" }
+  });
+  page.onNoteInput({ detail: { value: "人工测量记录：与理想模型存在小幅偏差。" } });
+  page.saveNote();
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].measurementSource, "manual");
+  assert.equal(stored[0].measurements[0].label, "水平速度");
+  assert.equal(stored[0].measurements[0].measuredValue, 22.6);
+  assert.equal(stored[0].measurements[0].uncertainty, 0.1);
+  assert.ok(Number.isFinite(stored[0].measurements[0].delta));
+  assert.equal(stored[0].measurements[0].modelValue, stored[0].results[0].value);
+  assert.equal(page.data.measurementInputs[0].measuredValue, "");
+
+  page.onMeasuredInput({
+    currentTarget: { dataset: { index: "0", field: "measuredValue" } },
+    detail: { value: "0x10" }
+  });
+  page.onNoteInput({ detail: { value: "不合法数值应被拒绝。" } });
+  page.saveNote();
+  assert.equal(stored.length, 1);
+  assert.match(page.data.measurementError, /有限数字/);
 });

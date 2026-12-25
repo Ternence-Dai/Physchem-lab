@@ -14,6 +14,9 @@ function matchesQuery(record, query) {
   if (!query) return true;
   const parameterText = (record.parameters || []).map(item => [item.key, item.label, item.value, item.unit].join(" ")).join(" ");
   const resultText = (record.results || []).map(item => [item.label, item.value, item.display, item.unit].join(" ")).join(" ");
+  const measurementText = (record.measurements || []).map(item =>
+    [item.label, item.unit, item.measuredValue, item.modelValue, item.delta].join(" ")
+  ).join(" ");
   const haystack = [
     record.id, record.experimentId, record.experimentName, record.note,
     record.modelId, record.modelVersion, record.equation, record.assumptions,
@@ -21,7 +24,7 @@ function matchesQuery(record, query) {
     record.assumptionsStatus, record.assumptionsLabel,
     record.independentBenchmarkStatus, record.benchmarkLabel,
     record.measuredDatasetStatus, record.measuredDatasetLabel,
-    record.verificationScopeLabel, parameterText, resultText
+    record.verificationScopeLabel, parameterText, resultText, record.measurementSource, measurementText
   ].join(" ").toLocaleLowerCase();
   return haystack.includes(query);
 }

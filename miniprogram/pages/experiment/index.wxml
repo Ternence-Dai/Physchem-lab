@@ -1,1 +1,58 @@
-<view class="page" wx:if="{{experiment}}"><view class="eyebrow">{{experiment.code}} · EXPERIMENT BENCH</view><view class="title">{{experiment.name}}</view><view class="brief">{{experiment.brief}}</view><view class="panel"><view class="panel-head"><text>模型边界 / MODEL LIMITS</text><text class="tag">科学声明</text></view><view class="assumption">{{assumption}}</view><view class="warning">本页数值为数学模型计算结果，不是实验测量值、仪器读数或标定数据。</view></view><view wx:if="{{canCalculate}}" class="panel"><view class="section-title">参数控制台</view><block wx:for="{{fields}}" wx:key="key"><view class="field-head"><text>{{item.label}}</text><text class="field-value">{{item.value}} {{item.unit}}</text></view><slider min="{{item.min}}" max="{{item.max}}" step="{{item.step}}" value="{{item.value}}" activeColor="#e6b85c" backgroundColor="#344454" block-color="#f4d38b" data-key="{{item.key}}" bindchanging="onFieldChange"/></block></view><view wx:if="{{canCalculate}}" class="panel"><view class="section-title">实时计算结果</view><block wx:for="{{results}}" wx:key="label"><view class="result-row"><text class="result-label">{{item.label}}</text><view><text class="metric">{{item.display}}</text><text class="unit">{{item.unit}}</text></view></view></block><view wx:if="{{error}}" class="error">{{error}}</view></view><view class="panel"><view class="section-title">实验观察记录</view><textarea class="note" maxlength="1200" placeholder="记录参数变化、现象、偏差和结论。请区分模型预测与实测观察。" value="{{note}}" bindinput="onNoteInput"/><button class="primary save" bindtap="saveNote">保存到本机实验记录</button></view></view>
+<view class="page" wx:if="{{experiment}}">
+  <view class="eyebrow">{{experiment.code}} · EXPERIMENT BENCH</view>
+  <view class="title">{{experiment.name}}</view>
+  <view class="brief">{{experiment.brief}}</view>
+
+  <view class="panel">
+    <view class="panel-head"><text>模型边界 / MODEL LIMITS</text><text class="tag">科学声明</text></view>
+    <view class="assumption">{{assumption}}</view>
+    <view class="warning">本页数值为数学模型计算结果，不是实验测量值、仪器读数或标定数据。</view>
+  </view>
+
+  <view wx:if="{{canCalculate}}" class="panel">
+    <view class="section-title">参数控制台</view>
+    <block wx:for="{{fields}}" wx:key="key">
+      <view class="field-head"><text>{{item.label}}</text><text class="field-value">{{item.value}} {{item.unit}}</text></view>
+      <slider min="{{item.min}}" max="{{item.max}}" step="{{item.step}}" value="{{item.value}}" activeColor="#e6b85c" backgroundColor="#344454" block-color="#f4d38b" data-key="{{item.key}}" bindchanging="onFieldChange"/>
+    </block>
+  </view>
+
+  <view wx:if="{{canCalculate}}" class="panel">
+    <view class="section-title">实时计算结果 · MODEL OUTPUT</view>
+    <block wx:for="{{results}}" wx:key="label">
+      <view class="result-row">
+        <text class="result-label">{{item.label}}</text>
+        <view><text class="metric">{{item.display}}</text><text class="unit">{{item.unit}}</text></view>
+      </view>
+    </block>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+  </view>
+
+  <view wx:if="{{canCalculate}}" class="panel measurement-panel">
+    <view class="panel-head"><text>实测数据录入 / MANUAL MEASUREMENT</text><text class="tag">人工输入</text></view>
+    <view class="measurement-disclaimer">仅记录你手工填写的实测结果；不连接仪器、不自动导入数据。空白项目不会保存。实测值与模型预测值分开存储。</view>
+    <block wx:for="{{measurementInputs}}" wx:key="label">
+      <view class="measurement-row">
+        <view class="measurement-title">{{item.label}} <text>{{item.unit}}</text></view>
+        <view class="measurement-inputs">
+          <view class="measurement-field">
+            <text>实测值</text>
+            <input type="text" value="{{item.measuredValue}}" placeholder="输入实测值" data-index="{{index}}" data-field="measuredValue" bindinput="onMeasuredInput"/>
+          </view>
+          <view class="measurement-field">
+            <text>测量不确定度（可选）</text>
+            <input type="text" value="{{item.uncertainty}}" placeholder="例如 0.02" data-index="{{index}}" data-field="uncertainty" bindinput="onMeasuredInput"/>
+          </view>
+        </view>
+        <view class="measurement-prediction">当前模型预测：{{item.modelDisplay}} {{item.unit}}</view>
+      </view>
+    </block>
+    <view wx:if="{{measurementError}}" class="error" role="alert">{{measurementError}}</view>
+  </view>
+
+  <view class="panel">
+    <view class="section-title">实验现象与过程备注</view>
+    <textarea class="note" maxlength="1200" placeholder="记录实验装置、操作条件、现象、偏差和结论。请区分模型预测与实测观察。" value="{{note}}" bindinput="onNoteInput"/>
+    <button class="primary save" bindtap="saveNote">保存本次实验快照</button>
+  </view>
+</view>
