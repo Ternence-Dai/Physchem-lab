@@ -221,6 +221,113 @@ test("notebook evidence fields reject oversized or control-character content", (
   assert.equal(notebook.normalizeNotebookRecords([{ ...base, verificationScopeLabel: "ok\nforged" }]).length, 0);
 });
 
+test("notebook search and evidence filters compose over the full local record snapshot", async () => {
+  const pageSource = await readFile(path.join(root, "miniprogram/pages/notebook/index.js"), "utf8");
+  const fixture = [
+    notebook.createNotebookRecord({
+      ...legacyRow, id: "R-VERIFIED", experimentId: "p1", experimentName: "抛体运动",
+      note: "低角度射程观察", modelId: "projectile", modelVersion: "1.0.0",
+      equation: "x = v cos(theta) t", assumptions: "忽略空气阻力",
+      catalogueSource: "evidence-register", formulaReferenceStatus: "verified",
+      formulaReferenceLabel: "公式来源已核查", independentBenchmarkStatus: "verified",
+      benchmarkLabel: "解析基准通过", measuredDatasetStatus: "not_supplied",
+      measuredDatasetLabel: "无实测数据集", verificationScopeLabel: "计算器回归",
+      parameters: [{ key: "angle", label: "发射角", value: 25, unit: "°" }],
+      results: [{ label: "射程", value: 50, display: "50", unit: "m" }]
+    }),
+    notebook.createNotebookRecord({
+      ...legacyRow, id: "R-REVIEW", experimentId: "p2", experimentName: "单摆",
+      note: "待核查的公式来源", modelId: "pendulum", modelVersion: "1.0.0",
+      equation: "T = 2pi sqrt(L/g)", assumptions: "小角度近似",
+      catalogueSource: "evidence-register", formulaReferenceStatus: "partially_verified",
+      formulaReferenceLabel: "部分来源待核验", independentBenchmarkStatus: "verified",
+      benchmarkLabel: "解析基准通过", measuredDatasetStatus: "not_supplied",
+      measuredDatasetLabel: "无实测数据集", verificationScopeLabel: "理想模型",
+      parameters: [{ key: "length", label: "摆长", value: 1, unit: "m" }],
+      results: [{ label: "周期", value: 2, display: "2", unit: "s" }]
+    }),
+    notebook.createNotebookRecord({
+      ...legacyRow, id: "X-REVIEW", experimentId: "p9", experimentName: "能斯特方程",
+      note: "电势与活度比", modelId: "nernstPotential", modelVersion: "1.0.0",
+      equation: "E = E° - RT/nF ln Q", assumptions: "Q 使用活度定义",
+      catalogueSource: "native-extension", formulaReferenceStatus: "not_yet_item_verified",
+      formulaReferenceLabel: "公式来源待逐项登记", independentBenchmarkStatus: "verified",
+      benchmarkLabel: "解析基准通过", measuredDatasetStatus: "not_supplied",
+      measuredDatasetLabel: "无实测数据集", verificationScopeLabel: "公式/解析基准口径核查",
+      parameters: [{ key: "electronCount", label: "电子转移数", value: 1, unit: "e-" }],
+      results: [{ label: "反应电势", value: .28, display: "0.28", unit: "V" }]
+    }),
+    notebook.createNotebookRecord({
+      ...legacyRow, id: "X-VERIFIED", experimentId: "p10", experimentName: "法拉第电解",
+      note: "质量与电量计算", modelId: "faradayElectrolysis", modelVersion: "1.0.0",
+      equation: "m = MIt/nF", assumptions: "100% 法拉第效率",
+      catalogueSource: "native-extension", formulaReferenceStatus: "verified",
+      formulaReferenceLabel: "公式来源已核查", independentBenchmarkStatus: "verified",
+      benchmarkLabel: "解析基准通过", measuredDatasetStatus: "not_supplied",
+      measuredDatasetLabel: "无实测数据集", verificationScopeLabel: "模型解析回归",
+      parameters: [{ key: "currentA", label: "电流", value: 2, unit: "A" }],
+      results: [{ label: "理论质量", value: 1, display: "1", unit: "g" }]
+    })
+  ];
+  let definition;
+  let stored = fixture.slice();
+  const wx = {
+    getStorageSync(key) { assert.equal(key, "physchem-mini-notebook-v1"); return stored; },
+    setStorageSync(key, value) { assert.equal(key, "physchem-mini-notebook-v1"); stored = value; },
+    removeStorageSync(key) { assert.equal(key, "physchem-mini-notebook-v1"); stored = []; },
+    showToast() {},
+    showModal(options) { options.success({ confirm: true }); }
+  };
+  runInNewContext(pageSource, {
+    Page(value) { definition = value; },
+    require(name) {
+      if (name === "../../utils/notebook") return notebook;
+      throw new Error("Unexpected notebook page dependency: " + name);
+    },
+    wx, Date, String, Number, Object
+  }, { filename: "miniprogram/pages/notebook/index.js", timeout: 1000 });
+  const page = { ...definition, data: { ...definition.data }, setData(patch) { this.data = { ...this.data, ...patch }; } };
+  page.onShow();
+  assert.equal(page.data.totalCount, 4);
+  assert.equal(page.data.filteredCount, 4);
+  assert.equal(page.data.filters.find(item => item.id === "evidence-register").count, 2);
+  assert.equal(page.data.filters.find(item => item.id === "native-extension").count, 2);
+  assert.equal(page.data.filters.find(item => item.id === "formula-verified").count, 2);
+  assert.equal(page.data.filters.find(item => item.id === "formula-review").count, 2);
+
+  page.chooseFilter({ currentTarget: { dataset: { filter: "formula-review" } } });
+  assert.equal(page.data.filteredCount, 2);
+  page.onSearchInput({ detail: { value: "nernstPotential" } });
+  assert.equal(page.data.filteredCount, 1);
+  assert.equal(page.data.records[0].id, "X-REVIEW");
+
+  page.chooseFilter({ currentTarget: { dataset: { filter: "evidence-register" } } });
+  assert.equal(page.data.filteredCount, 0);
+  assert.equal(page.data.totalCount, 4);
+  page.onSearchInput({ detail: { value: "摆长" } });
+  assert.equal(page.data.filteredCount, 1);
+  assert.equal(page.data.records[0].id, "R-REVIEW");
+
+  page.onSearchInput({ detail: { value: "无此关键词" } });
+  assert.equal(page.data.filteredCount, 0);
+  assert.equal(page.data.allRecords.length, 4);
+  page.clearFilters();
+  assert.equal(page.data.filteredCount, 4);
+
+  page.chooseFilter({ currentTarget: { dataset: { filter: "native-extension" } } });
+  assert.equal(page.data.filteredCount, 2);
+  page.removeRecord({ currentTarget: { dataset: { id: "X-REVIEW" } } });
+  assert.equal(stored.length, 3);
+  assert.equal(page.data.filteredCount, 1);
+  assert.equal(page.data.records[0].id, "X-VERIFIED");
+
+  page.onSearchInput({ detail: { value: "no-match" } });
+  assert.equal(page.data.filteredCount, 0);
+  page.clearAll();
+  assert.equal(stored.length, 0);
+  assert.equal(page.data.totalCount, 0);
+});
+
 test("raw storage preservation guard remains strict and does not rewrite damaged rows", () => {
   const raw = [legacyRow, { id: "damaged", note: "partial" }];
   assert.equal(notebook.assertNotebookStore(raw), raw);
