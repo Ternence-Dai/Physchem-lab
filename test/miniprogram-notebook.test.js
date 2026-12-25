@@ -346,15 +346,16 @@ test("raw storage preservation guard remains strict and does not rewrite damaged
 test("experiment save path and notebook UI expose reproducible inputs and model assumptions", async () => {
   const experiment = await readFile(path.join(root, "miniprogram/pages/experiment/index.js"), "utf8");
   const notebookWxml = await readFile(path.join(root, "miniprogram/pages/notebook/index.wxml"), "utf8");
-  assert.match(experiment, /modelId:this\.data\.experiment\.model/);
-  assert.match(experiment, /modelVersion:this\.data\.experiment\.modelVersion/);
-  assert.match(experiment, /catalogueSource:this\.data\.experiment\.catalogueSource/);
-  assert.match(experiment, /independentBenchmarkStatus:this\.data\.experiment\.independentBenchmarkStatus/);
-  assert.match(experiment, /verificationScopeLabel:this\.data\.experiment\.verificationScopeLabel/);
-  assert.match(experiment, /parameters:this\.data\.fields\.map/);
-  assert.match(experiment, /assumptions:this\.data\.assumption/);
-  assert.match(notebookWxml, /item\.parameters/);
-  assert.match(notebookWxml, /item\.assumptions/);
+  assert.ok(experiment.includes("modelId: item.model"));
+  assert.ok(experiment.includes("modelVersion: item.modelVersion"));
+  assert.ok(experiment.includes("catalogueSource: item.catalogueSource"));
+  assert.ok(experiment.includes("independentBenchmarkStatus: item.independentBenchmarkStatus"));
+  assert.ok(experiment.includes("verificationScopeLabel: item.verificationScopeLabel"));
+  assert.ok(experiment.includes("parameters: this.data.fields.map"));
+  assert.ok(experiment.includes("assumptions: this.data.assumption"));
+  assert.ok(experiment.includes("buildManualMeasurementEntries"));
+  assert.match(notebookWxml, /item\\.parameters/);
+  assert.match(notebookWxml, /item\\.assumptions/);
   assert.match(notebookWxml, /模型输出，非实测/);
 });
 
@@ -364,7 +365,7 @@ test("manual measurement entries are validated and compared with the saved model
     { label: "射程", unit: "m", measuredValue: "99.75", uncertainty: "0.25" },
     { label: "飞行时间", unit: "s", measuredValue: "", uncertainty: "" }
   ]);
-  assert.deepEqual(entries, [
+  assert.deepEqual(JSON.parse(JSON.stringify(entries)), [
     { label: "射程", unit: "m", measuredValue: 99.75, uncertainty: 0.25 }
   ]);
 
