@@ -82,3 +82,10 @@ npm test、npm run check、npm run verify:wechat；真机验证页面路由、�
 - 假设状态：25 项已记录，85 项尚未结构化。
 - 独立解析基准：10 项已登记，100 项尚未登记。
 - 实测数据集：0 项已登记；110 项均显示未提供。此数字仅反映当前目录元数据，不代表未来不会导入实测数据。
+
+
+## 2026-12-25 increment: manual measurement and model comparison
+
+The native experiment page now provides optional manual input fields for measured values corresponding to calculated model outputs, plus an optional non-negative measurement-uncertainty value. Blank rows are ignored; malformed, non-finite or non-decimal values are rejected. Saving creates a separate `measurementSource: manual` snapshot and preserves the calculation output, model inputs, model version, assumptions and catalogue evidence snapshot already captured by the notebook.
+
+The notebook derives `delta = measured - model prediction` from the saved result with the same output label and unit, and displays both values separately. The comparison is an arithmetic residual, not a statistical-significance claim, calibrated measurement, sensor reading, or independent validation. The WeChat mini-program does not connect to instruments or import external measurement files in this increment; every entry is explicit user input and remains on-device.
