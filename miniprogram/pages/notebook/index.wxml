@@ -2,14 +2,31 @@
   <view class="eyebrow">LOCAL LAB JOURNAL · DEVICE STORAGE</view>
   <view class="title">实验记录</view>
   <view class="sub">仅保存在当前设备，不会上传服务器，也不会自动跨设备同步。</view>
-  <view class="row journal-head">
-    <text>已保存 {{records.length}} 条记录</text>
-    <button class="ghost clear" bindtap="clearAll" disabled="{{records.length===0}}">清空全部</button>
+  <view class="journal-controls">
+    <view class="search-row">
+      <input class="record-search" maxlength="100" value="{{query}}" bindinput="onSearchInput" placeholder="搜索实验名称、模型、方程、备注、参数、结果或证据状态"/>
+      <text wx:if="{{hasActiveFilters}}" class="clear-filters" bindtap="clearFilters">重置</text>
+    </view>
+    <scroll-view scroll-x class="filter-scroll">
+      <view class="filter-list">
+        <view wx:for="{{filters}}" wx:key="id" class="filter-chip {{activeFilter===item.id?'active':''}}" data-filter="{{item.id}}" bindtap="chooseFilter">
+          <text>{{item.label}}</text><text class="filter-count">{{item.count}}</text>
+        </view>
+      </view>
+    </scroll-view>
   </view>
-  <view wx:if="{{records.length===0}}" class="empty panel">
-    <view class="empty-mark">∅</view>
-    <view>还没有实验记录</view>
+  <view class="row journal-head">
+    <text>显示 {{filteredCount}} / {{totalCount}} 条本机记录</text>
+    <button class="ghost clear" bindtap="clearAll" disabled="{{allRecords.length===0}}">清空全部</button>
+  </view>
+  <view wx:if="{{totalCount===0}}" class="empty panel">
+    <view class="empty-mark">∅</view><view>还没有实验记录</view>
     <text class="muted">进入实验台，填写观察备注并保存。</text>
+  </view>
+  <view wx:elif="{{filteredCount===0}}" class="empty panel">
+    <view class="empty-mark">⌕</view><view>没有符合条件的实验记录</view>
+    <text class="muted">可调整关键词或来源/公式状态筛选。</text>
+    <button class="ghost reset-empty" bindtap="clearFilters">清除筛选条件</button>
   </view>
   <block wx:for="{{records}}" wx:key="id">
     <view class="panel record">
