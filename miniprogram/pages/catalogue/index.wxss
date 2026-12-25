@@ -43,3 +43,9 @@
 .empty-copy{margin-top:8rpx;color:#91a2b2;font-size:21rpx}
 .reset-button{margin:22rpx auto 0;width:240rpx;background:#e6b85c;color:#17202a;font-size:22rpx}
 .footnote{color:#748596;font-size:20rpx;line-height:1.7;margin:28rpx 4rpx 0}
+
+.filter-group{margin-top:8rpx}
+.filter-group-title{margin:14rpx 4rpx 4rpx;color:#8195a7;font-size:18rpx;font-weight:700;letter-spacing:1rpx}
+.filter-group .filters{margin:8rpx 0 12rpx}
+.evidence-filter{background:#1b2934}
+.active-filter-note{margin-left:10rpx;color:#e6b85c;font-size:18rpx}
