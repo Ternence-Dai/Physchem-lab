@@ -37,11 +37,11 @@
         <view class="measurement-inputs">
           <view class="measurement-field">
             <text>实测值</text>
-            <input type="digit" value="{{item.measuredValue}}" placeholder="输入实测值" data-index="{{index}}" data-field="measuredValue" bindinput="onMeasuredInput"/>
+            <input type="text" value="{{item.measuredValue}}" placeholder="输入实测值" data-index="{{index}}" data-field="measuredValue" bindinput="onMeasuredInput"/>
           </view>
           <view class="measurement-field">
             <text>测量不确定度（可选）</text>
-            <input type="digit" value="{{item.uncertainty}}" placeholder="例如 0.02" data-index="{{index}}" data-field="uncertainty" bindinput="onMeasuredInput"/>
+            <input type="text" value="{{item.uncertainty}}" placeholder="例如 0.02" data-index="{{index}}" data-field="uncertainty" bindinput="onMeasuredInput"/>
           </view>
         </view>
         <view class="measurement-prediction">当前模型预测：{{item.modelDisplay}} {{item.unit}}</view>
