@@ -97,7 +97,7 @@ test("catalogue search finds names and topic tags and combines with category fil
 test("catalogue evidence and model-state filters compose with category and full-text evidence search", () => {
   const { page } = loadCataloguePage();
   page.onLoad();
-  assert.deepEqual(page.data.stateFilterOptions.map(item => item.count), [110, 6, 104]);
+  assert.deepEqual(Array.from(page.data.stateFilterOptions, item => item.count), [110, 6, 104]);
   const formulaCounts = page.data.evidenceFilterOptions;
   assert.equal(formulaCounts.find(item => item.id === "formula-verified").count, 21);
   assert.equal(formulaCounts.find(item => item.id === "formula-partial").count, 2);
@@ -126,7 +126,7 @@ test("catalogue evidence and model-state filters compose with category and full-
   page.chooseCategory({ currentTarget: { dataset: { category: "化学" } } });
   page.onSearchInput({ detail: { value: "原生解析基准已登记" } });
   assert.equal(page.data.visibleCount, 2);
-  assert.deepEqual(page.data.experiments.map(item => item.id).sort(), ["p10", "p9"]);
+  assert.deepEqual(Array.from(page.data.experiments, item => item.id).sort(), ["p10", "p9"]);
 
   page.chooseEvidenceFilter({ currentTarget: { dataset: { id: "measured-supplied" } } });
   assert.equal(page.data.visibleCount, 0);
