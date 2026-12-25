@@ -62,6 +62,19 @@
           <view class="record-result">{{result.label}}：{{result.display}} {{result.unit}}</view>
         </block>
       </view>
+      <view wx:if="{{item.measurements.length}}" class="record-section record-measurements">
+        <text class="record-section-title">手工实测 vs 模型预测</text>
+        <view class="record-measurement-source">来源：人工录入 · 本机快照 · 未经仪器/数据文件核验</view>
+        <block wx:for="{{item.measurements}}" wx:for-item="measurement" wx:key="label">
+          <view class="record-measurement-row">
+            <view class="record-measurement-name">{{measurement.label}} · {{measurement.unit}}</view>
+            <view class="record-measurement-value">实测：{{measurement.measuredDisplay}} {{measurement.unit}}<text wx:if="{{measurement.uncertaintyDisplay}}"> ± {{measurement.uncertaintyDisplay}}</text></view>
+            <view class="record-measurement-detail">模型预测：{{measurement.modelDisplay}} {{measurement.unit}}</view>
+            <view class="record-measurement-delta">差值 Δ（实测−预测）：{{measurement.deltaDisplay}} {{measurement.unit}}</view>
+          </view>
+        </block>
+        <view class="record-measurement-disclaimer">差值是本次手工录入值与保存时模型输出的算术比较，不代表统计显著性、测量准确度或独立实验验证。</view>
+      </view>
       <button class="ghost delete" data-id="{{item.id}}" bindtap="removeRecord">删除记录</button>
     </view>
   </block>
