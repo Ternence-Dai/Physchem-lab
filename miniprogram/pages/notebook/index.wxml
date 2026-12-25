@@ -30,6 +30,15 @@
         <text class="record-section-title">模型假设</text>
         <view class="record-assumption">{{item.assumptions}}</view>
       </view>
+      <view wx:if="{{item.catalogueSource || item.formulaReferenceLabel || item.benchmarkLabel || item.measuredDatasetLabel || item.verificationScopeLabel}}" class="record-section evidence-snapshot">
+        <text class="record-section-title">证据状态快照 · 保存时目录口径</text>
+        <view wx:if="{{item.catalogueSource}}" class="record-evidence-row">目录来源：{{item.catalogueSource}}</view>
+        <view wx:if="{{item.formulaReferenceLabel}}" class="record-evidence-row">公式来源：{{item.formulaReferenceLabel}}（{{item.formulaReferenceStatus}}）</view>
+        <view wx:if="{{item.assumptionsLabel}}" class="record-evidence-row">假设登记：{{item.assumptionsLabel}}（{{item.assumptionsStatus}}）</view>
+        <view wx:if="{{item.benchmarkLabel}}" class="record-evidence-row">独立基准：{{item.benchmarkLabel}}（{{item.independentBenchmarkStatus}}）</view>
+        <view wx:if="{{item.measuredDatasetLabel}}" class="record-evidence-row">实测数据：{{item.measuredDatasetLabel}}（{{item.measuredDatasetStatus}}）</view>
+        <view wx:if="{{item.verificationScopeLabel}}" class="record-evidence-scope">验证范围：{{item.verificationScopeLabel}}</view>
+      </view>
       <view class="record-section">
         <text class="record-section-title">计算结果（模型输出，非实测）</text>
         <block wx:for="{{item.results}}" wx:for-item="result" wx:key="label">
