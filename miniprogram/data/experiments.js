@@ -14,6 +14,7 @@ module.exports = [
     "brief": "将初速度分解为水平匀速与竖直匀变速，观察射程、飞行时间与最大高度。",
     "equation": "x=v₀cosθ·t；y=v₀sinθ·t−½gt²",
     "model": "projectile",
+    "modelVersion": "1.0.0",
     "formulaCount": 5,
     "parameterCount": 3,
     "parameterUnits": [
@@ -47,6 +48,7 @@ module.exports = [
     "brief": "用小角度、无阻尼近似计算周期，并明确与非线性阻尼动画的边界。",
     "equation": "T₀=2π√(L/g)",
     "model": "pendulum",
+    "modelVersion": "1.0.0",
     "formulaCount": 4,
     "parameterCount": 3,
     "parameterUnits": [
@@ -80,6 +82,7 @@ module.exports = [
     "brief": "计算理想线性弹簧振子的角频率、周期与机械能。",
     "equation": "ω=√(k/m)；T=2π√(m/k)",
     "model": "spring",
+    "modelVersion": "1.0.0",
     "formulaCount": 5,
     "parameterCount": 2,
     "parameterUnits": [
@@ -112,6 +115,7 @@ module.exports = [
     "brief": "从电压与电阻计算电流、电功率和 60 秒恒定工况下的热量。",
     "equation": "I=U/R；P=UI",
     "model": "ohms",
+    "modelVersion": "1.0.0",
     "formulaCount": 3,
     "parameterCount": 2,
     "parameterUnits": [
@@ -3491,6 +3495,7 @@ module.exports = [
     "brief": "改变标准电势、电子转移数、反应商与温度，观察能斯特电势变化，并明确反应商必须使用无量纲活度。",
     "equation": "E=E°−(RT/nF)ln Q",
     "model": "nernstPotential",
+    "modelVersion": "1.0.0",
     "tags": [
       "电化学",
       "电极"
@@ -3525,6 +3530,7 @@ module.exports = [
     "brief": "根据恒定电流、时间、摩尔质量、电子转移数与法拉第效率，估算电解产物质量。",
     "equation": "m=MItη/(zF)",
     "model": "faradayElectrolysis",
+    "modelVersion": "1.0.0",
     "tags": [
       "电化学",
       "电解"
