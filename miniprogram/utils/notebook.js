@@ -7,6 +7,35 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const EVIDENCE_TEXT_LIMITS = Object.freeze({
+  catalogueSource: 80,
+  formulaReferenceStatus: 48,
+  formulaReferenceLabel: 240,
+  assumptionsStatus: 48,
+  assumptionsLabel: 240,
+  independentBenchmarkStatus: 48,
+  benchmarkLabel: 240,
+  measuredDatasetStatus: 48,
+  measuredDatasetLabel: 240,
+  verificationScopeLabel: 320
+});
+
+function normalizeEvidenceSnapshot(row) {
+  const snapshot = {};
+  for (const [key, limit] of Object.entries(EVIDENCE_TEXT_LIMITS)) {
+    const value = row[key];
+    if (value === undefined || value === null) {
+      snapshot[key] = "";
+      continue;
+    }
+    if (typeof value !== "string" || value.length > limit || /[\\x00-\\x1f\\x7f]/.test(value)) {
+      return null;
+    }
+    snapshot[key] = value.trim();
+  }
+  return snapshot;
+}
+
 function normalizeNotebookRecords(value) {
   if (!Array.isArray(value)) return [];
   const records = [];
@@ -66,6 +95,8 @@ function normalizeNotebookRecords(value) {
         ? row.equation
         : null;
     if (modelId === null || modelVersion === null || assumptions === null || equation === null) continue;
+    const evidenceSnapshot = normalizeEvidenceSnapshot(row);
+    if (!evidenceSnapshot) continue;
 
     const parameters = [];
     if (row.parameters !== undefined) {
@@ -103,6 +134,7 @@ function normalizeNotebookRecords(value) {
       modelVersion,
       equation,
       assumptions,
+      ...evidenceSnapshot,
       parameters,
       results
     });
@@ -135,5 +167,6 @@ module.exports = {
   assertNotebookStore,
   MAX_RECORDS,
   MAX_NOTE_LENGTH,
-  MAX_PARAMETERS
+  MAX_PARAMETERS,
+  EVIDENCE_TEXT_LIMITS
 };
