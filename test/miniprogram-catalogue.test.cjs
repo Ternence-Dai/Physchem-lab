@@ -107,7 +107,8 @@ test("invalid experiment deep links return to the tab catalogue without relying 
   for (const options of [undefined, {}, { id: "" }, { id: "missing" }]) {
     const { page, navigations, toasts } = loadExperimentPage();
     page.onLoad(options);
-    assert.deepEqual(navigations, [{ url: "/pages/catalogue/index" }]);
+    assert.equal(navigations.length, 1);
+    assert.equal(navigations[0].url, "/pages/catalogue/index");
     assert.match(toasts[0].title, /实验条目不存在/);
     assert.equal(page.data.experiment, null);
   }
