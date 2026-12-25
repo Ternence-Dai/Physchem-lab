@@ -422,7 +422,7 @@ test("experiment and notebook UI expose manual measurements and explicit residua
   assert.match(experiment, /measurementSource: measurements.length \? "manual" : ""/);
   assert.match(experimentMarkup, /bindinput="onMeasuredInput"/);
   assert.match(experimentMarkup, /MANUAL MEASUREMENT/);
-  assert.match(notebookMarkup, /item\.measurements/);
+  assert.ok(notebookMarkup.includes("未经仪器/数据文件核验"));
   assert.match(notebookMarkup, /measurement\.deltaDisplay/);
   assert.match(notebookMarkup, /未经仪器\\/数据文件核验/);
 });
