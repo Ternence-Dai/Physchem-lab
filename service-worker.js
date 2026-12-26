@@ -2,7 +2,7 @@
 
 // Physchem Lab PWA: cache public application assets only. Experiment runs,
 // measurements, notebook content and future instrument/API payloads are network-only.
-const CACHE = 'physchem-v22';
+const CACHE = 'physchem-v23';
 const PRECACHE = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const PRECACHE = [
   './assets/css/archive-comparison-v1.css',
   './assets/css/readability-accessibility-v10.css',
   './assets/css/physchem-authoritative-control-room.css',
+  './assets/css/uncertainty-budget-v1.css?v=20261226-uncertainty-budget-v1',
   './assets/js/vendor/echarts.min.js',
   './assets/js/blackbody-challenge.js',
   './assets/js/photoelectric-challenge.js',
@@ -50,7 +51,8 @@ const PRECACHE = [
   './assets/css/physchem-bench-identity-v1.css?v=20261223-mobile-rack-height-v1',
   './assets/css/physchem-bench-identity-v1.css',
   './assets/js/physchem-bench-identity-v1.js?v=20261216-bench-deep-v2',
-  './assets/js/physchem-bench-identity-v1.js'
+  './assets/js/physchem-bench-identity-v1.js',
+  './assets/js/uncertainty-budget-v1.js?v=20261226-uncertainty-budget-v1'
 ];
 
 const STATIC_ASSET_PATH = /\.(?:css|js|mjs|svg|png|webp|ico|woff2?|webmanifest)$/i;
