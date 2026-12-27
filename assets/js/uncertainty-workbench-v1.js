@@ -35,7 +35,12 @@ if (host) {
       }));
       tr.querySelector("[data-remove]").addEventListener("click", () => {
         if (rows.length === 1) { status.textContent = "至少保留一个输入量。"; return; }
-        rows.splice(index, 1); correlations = Array.from({ length: rows.length }, (_, i) => Array.from({ length: rows.length }, (_, j) => i === j ? 1 : 0)); host.querySelector('#uw-correlation-matrix').value = JSON.stringify(correlations); renderRows(); calculate();
+        let previousMatrix = correlations;
+        try { const parsed = JSON.parse(host.querySelector('#uw-correlation-matrix').value); if (Array.isArray(parsed) && parsed.length === rows.length && parsed.every(line => Array.isArray(line) && line.length === rows.length)) previousMatrix = parsed; } catch {}
+        rows.splice(index, 1);
+        correlations = previousMatrix.filter((_, rowIndex) => rowIndex !== index).map(line => line.filter((_, columnIndex) => columnIndex !== index));
+        host.querySelector('#uw-correlation-matrix').value = JSON.stringify(correlations);
+        renderRows(); calculate();
       });
       tbody.appendChild(tr);
     });
@@ -50,6 +55,7 @@ if (host) {
         standardUncertainty: row.uncertainty
       }));
       const matrix = JSON.parse(host.querySelector('#uw-correlation-matrix').value);
+      correlations = matrix;
       const result = propagateStandardUncertainty({ value, coverageFactor, components, correlationMatrix: matrix });
       result.components.forEach((component, index) => {
         const cell = host.querySelector("#uw-c-" + index);
@@ -73,8 +79,11 @@ if (host) {
   host.querySelector("#uw-correlation-matrix").addEventListener("input", calculate);
   host.querySelector("#uw-add").addEventListener("click", () => {
     if (rows.length >= 20) { status.textContent = "最多支持 20 个输入量。"; return; }
+    let previousMatrix = correlations;
+    try { const parsed = JSON.parse(host.querySelector('#uw-correlation-matrix').value); if (Array.isArray(parsed) && parsed.length === rows.length && parsed.every(line => Array.isArray(line) && line.length === rows.length)) previousMatrix = parsed; } catch {}
     rows.push({ name: "新增输入量 " + (rows.length + 1), sensitivity: 1, uncertainty: 0.1 });
-    correlations = Array.from({ length: rows.length }, (_, i) => Array.from({ length: rows.length }, (_, j) => i === j ? 1 : 0));
+    correlations = previousMatrix.map(line => [...line, 0]);
+    correlations.push(Array.from({ length: rows.length }, (_, index) => index === rows.length - 1 ? 1 : 0));
     host.querySelector('#uw-correlation-matrix').value = JSON.stringify(correlations);
     renderRows(); calculate();
   });
