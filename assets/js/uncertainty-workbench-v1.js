@@ -11,14 +11,14 @@ if (host) {
   let correlations = [[1,0,0],[0,1,0],[0,0,1]];
   const fmt = (value) => Number.isFinite(value) ? Number(value).toPrecision(4) : "—";
   host.innerHTML = `
-    <div class="uw-head"><div><span class="eyebrow">GUM · UNCERTAINTY BUDGET</span><h3>测量不确定度工作台</h3><p>输入测量结果、灵敏度系数和各输入量的标准不确定度，实时计算合成标准不确定度与扩展不确定度。</p></div><span class="uw-tag">一阶传播 · 独立输入量</span></div>
+    <div class="uw-head"><div><span class="eyebrow">GUM · UNCERTAINTY BUDGET</span><h3>测量不确定度工作台</h3><p>输入测量结果、灵敏度系数、标准不确定度及输入量间的相关系数，实时计算合成标准不确定度与扩展不确定度。</p></div><span class="uw-tag">一阶传播 · 可配置相关性</span></div>
     <div class="uw-controls"><label>被测量结果 <input id="uw-value" type="number" step="any" value="25.0"></label><label>覆盖因子 k <input id="uw-k" type="number" min="0.000001" step="any" value="2"></label></div>
     <div class="uw-table-wrap"><table class="uw-table"><thead><tr><th>不确定度来源</th><th>灵敏度系数 cᵢ</th><th>标准不确定度 u(xᵢ)</th><th>贡献 |cᵢ|uᵢ</th><th></th></tr></thead><tbody id="uw-rows"></tbody></table></div>
     <section class="uw-correlation"><h4>输入量相关系数矩阵 rᵢⱼ</h4><p>填写对称、半正定的相关系数矩阵；默认单位矩阵代表输入量相互独立。</p><label for="uw-correlation-matrix">相关系数矩阵（JSON）</label><textarea id="uw-correlation-matrix" rows="3" spellcheck="false">[[1,0,0],[0,1,0],[0,0,1]]</textarea></section>
     <div class="uw-actions"><button type="button" id="uw-add">＋ 添加输入量</button><button type="button" id="uw-reset">恢复示例</button><span id="uw-status" role="status" aria-live="polite"></span></div>
     <div class="uw-results" aria-live="polite"><div><small>合成标准不确定度 uᶜ</small><strong id="uw-standard">—</strong></div><div><small>扩展不确定度 U = kuᶜ</small><strong id="uw-expanded">—</strong></div><div><small>相对标准不确定度</small><strong id="uw-relative">—</strong></div></div>
-    <p class="uw-equation">独立输入量：uᶜ(y) = √Σ[cᵢu(xᵢ)]²。结果表达：y ± U（覆盖因子 k）。</p>
-    <p class="uw-note">边界说明：当前版本按输入量相互独立的一阶 GUM 传播计算；若存在相关性、非线性显著或分布非正态，应使用相关矩阵或蒙特卡洛方法进一步评估。示例数值不是实测数据。</p>`;
+    <p class="uw-equation">相关输入量：uᶜ²(y) = ΣᵢΣⱼ cᵢu(xᵢ) · rᵢⱼ · cⱼu(xⱼ)。结果表达：y ± U（覆盖因子 k）。</p>
+    <p class="uw-note">边界说明：相关矩阵需对称且半正定；算法会拒绝无效矩阵。当前仍为一阶线性传播；显著非线性或非正态分布应使用蒙特卡洛方法进一步评估。示例数值不是实测数据。</p>`;
   const tbody = host.querySelector("#uw-rows");
   const status = host.querySelector("#uw-status");
   function renderRows() {
