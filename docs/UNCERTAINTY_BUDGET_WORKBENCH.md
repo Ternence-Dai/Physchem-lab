@@ -23,4 +23,6 @@ This is first-order propagation using locally supplied sensitivities. It does no
 
 ## Export
 
-CSV includes the output value, combined and expanded standard uncertainty, coverage factor, method, whether a correlation matrix was explicitly supplied, and each component's sensitivity, standard uncertainty, signed output contribution and variance fraction. The correlation matrix itself is preserved in the export's metadata row as the user's input text.
+CSV includes the output value, combined and expanded standard uncertainty, coverage factor, method, whether a correlation matrix was explicitly supplied, and each component's sensitivity, standard uncertainty, signed output contribution and variance fraction. The correlation matrix itself is preserved in the export's metadata row as the user's input text. Text cells beginning with spreadsheet formula prefixes are neutralized; numeric cells remain numeric.
+
+For correlated inputs, a component's variance fraction is a signed covariance contribution, not an independently attributable percentage. Negative fractions are valid and indicate covariance cancellation; positive fractions may exceed 100%, while all signed fractions sum to 100% up to floating-point rounding. The UI therefore uses a zero-centred diverging bar rather than clipping values to 0–100%.
