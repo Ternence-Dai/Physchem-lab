@@ -107,7 +107,7 @@ function mount() {
   exportButton.addEventListener("click",()=>{
     const result=panel._uncertaintyResult;
     if(!result){status.textContent="请先修正输入，再导出预算。";return;}
-    const rows=[["项目","数值","单位"],["测量结果",result.value,unitInput.value],["合成标准不确定度",result.standardUncertainty,unitInput.value],["扩展不确定度",result.expandedUncertainty,unitInput.value],["覆盖因子",result.coverageFactor,""],["相对标准不确定度",result.relativeStandardUncertaintyPercent??"","%"],["方法",result.method,""],["相关矩阵",correlationInput.value.trim()?"已显式输入":"默认独立输入",""],[],["来源","灵敏系数","标准不确定度","带符号贡献","方差贡献比例"]];
+    const rows=[["项目","数值","单位"],["测量结果",result.value,unitInput.value],["合成标准不确定度",result.standardUncertainty,unitInput.value],["扩展不确定度",result.expandedUncertainty,unitInput.value],["覆盖因子",result.coverageFactor,""],["相对标准不确定度",result.relativeStandardUncertaintyPercent??"","%"],["方法",result.method,""],["相关矩阵",correlationInput.value.trim()?"已显式输入":"默认独立输入",""],["相关系数矩阵 JSON",correlationInput.value.trim(),"原始输入"],[],["来源","灵敏系数","标准不确定度","带符号贡献","方差贡献比例"]];
     result.components.forEach(c=>rows.push([c.name,c.sensitivity,c.standardUncertainty,c.signedOutputContribution,c.varianceFraction]));
     const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
