@@ -1,0 +1,26 @@
+# Measurement uncertainty budget workbench
+
+The workbench calls the shared `propagateStandardUncertainty` domain function; the browser layer does not implement a second uncertainty formula.
+
+## Inputs
+
+- Measured output value and output unit (the unit is a display label; dimensional analysis is not inferred).
+- Positive coverage factor.
+- One to 100 named components, each with a caller-supplied local sensitivity coefficient and standard uncertainty.
+- Optional correlation matrix `R`, entered as JSON in the same row order as the component table.
+
+When the correlation matrix is blank, the domain function uses its independent-input model. When supplied, the matrix must be square, dense, symmetric, finite, have unit diagonal, coefficients in [-1, 1], and be positive semidefinite. Invalid JSON or a matrix rejected by the domain function blocks the calculation and CSV export; the UI does not silently fall back to independence.
+
+The first-order variance model is
+
+`u_c^2(y) = c^T D R D c`
+
+where `c` is the sensitivity vector and `D` is the diagonal matrix of input standard uncertainties. With `R = I`, this reduces to the independent-input sum of squared contributions.
+
+## Interpretation boundary
+
+This is first-order propagation using locally supplied sensitivities. It does not estimate correlations, derive sensitivities, validate units, model nonlinear effects, quantify model bias, or infer a confidence probability from the coverage factor. Users must record the source, unit, calibration state and Type A/Type B basis for each component. A valid numerical result is not a calibration certificate or a claim of measurement traceability.
+
+## Export
+
+CSV includes the output value, combined and expanded standard uncertainty, coverage factor, method, whether a correlation matrix was explicitly supplied, and each component's sensitivity, standard uncertainty, signed output contribution and variance fraction. The correlation matrix itself is preserved in the export's metadata row as the user's input text.
