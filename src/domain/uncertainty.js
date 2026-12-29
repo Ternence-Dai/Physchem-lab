@@ -1,5 +1,5 @@
 /**
- * First-order GUM-style propagation for mutually independent input quantities.
+ * First-order GUM-style propagation for independent or caller-supplied correlated input quantities.
  * The caller supplies local sensitivity coefficients; units and derivatives
  * are intentionally not inferred by this module.
  */
@@ -220,7 +220,7 @@ export function propagateStandardUncertainty(input) {
   }
   const componentLength = inspectArrayLength(components, "components");
   if (componentLength === null || componentLength < 1 || componentLength > 100) {
-    throw new RangeError("components must contain between 1 and 100 independent input quantities");
+    throw new RangeError("components must contain between 1 and 100 input quantities");
   }
   // Copy every component through own data descriptors before reading any
   // indexed value. Sparse slots, accessor-backed entries and hidden metadata
