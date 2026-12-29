@@ -1,8 +1,7 @@
 import { propagateStandardUncertainty } from "../../src/domain/uncertainty.js";
+import { csvCell, parseFiniteInput, varianceBarPresentation } from "./uncertainty-budget-format-v1.js";
 
-const number = (value) => Number.isFinite(Number(value)) ? Number(value) : NaN;
 const fmt = (value) => Number.isFinite(value) ? new Intl.NumberFormat("zh-CN",{maximumFractionDigits:6}).format(value) : "—";
-const csvCell = (value) => '"' + String(value ?? "").replace(/"/g,'""') + '"';
 
 function el(tag, attrs = {}, text = "") {
   const node = document.createElement(tag);
@@ -21,7 +20,7 @@ function mount() {
   intro.append(el("span",{class:"ub-panel__eyebrow"},"METROLOGY · GUM-STYLE UNCERTAINTY BUDGET"));
   intro.append(el("h3",{id:"ubTitle"},"测量不确定度工作台"));
   intro.append(el("p",{},"输入测量结果、覆盖因子及各来源的灵敏系数和标准不确定度，实时计算合成标准不确定度、扩展不确定度与贡献预算。"));
-  head.append(intro,el("span",{class:"ub-panel__tag"},"一阶传播 · 独立输入"));
+  head.append(intro,el("span",{class:"ub-panel__tag"},"一阶传播 · 独立 / 相关输入"));
   panel.append(head);
   const controls=el("div",{class:"ub-controls"});
   const valueField=el("label",{class:"ub-field"},"测量结果 y");
@@ -70,7 +69,7 @@ function mount() {
   function calculate(){
     const components=[...tbody.querySelectorAll("tr")].map(row=>{
       const inputs=row.querySelectorAll("input");
-      return {name:inputs[0].value.trim(),sensitivity:number(inputs[1].value),standardUncertainty:number(inputs[2].value)};
+      return {name:inputs[0].value.trim(),sensitivity:parseFiniteInput(inputs[1].value),standardUncertainty:parseFiniteInput(inputs[2].value)};
     });
     try{
       const correlationText=correlationInput.value.trim();
@@ -79,7 +78,7 @@ function mount() {
         try{correlationMatrix=JSON.parse(correlationText);}
         catch{throw new TypeError("相关系数矩阵 JSON 格式无效。");}
       }
-      const input={value:number(valueInput.value),coverageFactor:number(factorInput.value),components};
+      const input={value:parseFiniteInput(valueInput.value),coverageFactor:parseFiniteInput(factorInput.value),components};
       if(correlationMatrix!==undefined)input.correlationMatrix=correlationMatrix;
       const result=propagateStandardUncertainty(input);
       metricNodes.uc.textContent=fmt(result.standardUncertainty)+" "+unitInput.value;
@@ -87,12 +86,14 @@ function mount() {
       metricNodes.relative.textContent=result.relativeStandardUncertaintyPercent===null?"—":fmt(result.relativeStandardUncertaintyPercent)+"%";
       metricNodes.interval.textContent=fmt(result.value-result.expandedUncertainty)+" 至 "+fmt(result.value+result.expandedUncertainty)+" "+unitInput.value;
       bars.replaceChildren();
+      const maximumAbsoluteFraction=Math.max(0,...result.components.map(component=>Math.abs(component.varianceFraction)));
       result.components.forEach(component=>{
-        const pct=Math.max(0,Math.min(100,component.varianceFraction*100));
-        const line=el("div",{class:"ub-budget-row"});
+        const presentation=varianceBarPresentation(component.varianceFraction,maximumAbsoluteFraction);
+        const line=el("div",{class:"ub-budget-row"+(presentation.direction==="negative"?" is-negative":"")});
         line.append(el("span",{},component.name));
-        const track=el("div",{class:"ub-bar"});const fill=el("i");fill.style.width=pct+"%";track.append(fill);line.append(track);
-        line.append(el("strong",{},fmt(component.varianceFraction*100)+"%"));bars.append(line);
+        const track=el("div",{class:"ub-bar"});const fill=el("i");fill.style.width=presentation.widthPercent+"%";track.append(fill);line.append(track);
+        const signedValue=(component.varianceFraction>0?"+":"")+fmt(presentation.signedPercent)+"%";
+        line.append(el("strong",{},signedValue));bars.append(line);
       });
       status.textContent="计算完成 · "+result.method;
       panel.dataset.valid="true";panel._uncertaintyResult=result;
