@@ -42,7 +42,7 @@ test("singular positive-semidefinite correlation matrices are accepted", () => {
 test("correlated budget contributions preserve covariance cancellation and signed totals", () => {
   const result = propagateStandardUncertainty({
     value: 5,
-    components: [component("A", 1, 3), component("B", 1, -4)],
+    components: [component("A", 1, 3), component("B", -1, 4)],
     correlationMatrix: [[1, 0.9], [0.9, 1]]
   });
   assert.ok(result.components[0].varianceFraction < 0);
