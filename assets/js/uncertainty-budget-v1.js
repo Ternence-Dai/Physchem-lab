@@ -34,6 +34,11 @@ function mount() {
   const factorInput=el("input",{type:"number",min:"0.000001",step:"any",value:"2","aria-label":"覆盖因子"});
   factorField.append(factorInput);
   controls.append(valueField,unitField,factorField);panel.append(controls);
+  const correlationField=el("label",{class:"ub-field ub-correlation-field"},"相关系数矩阵 R（可选 JSON）");
+  const correlationInput=el("textarea",{rows:"3",spellcheck:"false","aria-label":"相关系数矩阵 JSON",placeholder:"例如：[[1,0.25],[0.25,1]]"});
+  correlationField.append(correlationInput);
+  correlationField.append(el("small",{},"按当前来源行顺序填写 n×n 对称半正定矩阵；留空表示相互独立。"));
+  panel.append(correlationField);
   const tableWrap=el("div",{class:"ub-table-wrap"});
   const table=el("table",{class:"ub-table"});
   const thead=el("thead");const header=el("tr");
@@ -50,7 +55,7 @@ function mount() {
   panel.append(results);
   const budget=el("div",{class:"ub-budget"});budget.append(el("strong",{},"方差贡献预算"));const bars=el("div");budget.append(bars);panel.append(budget);
   const status=el("div",{class:"ub-status",role:"status","aria-live":"polite"});panel.append(status);
-  panel.append(el("p",{class:"ub-note"},"方法边界：采用一阶灵敏系数传播；当前界面默认输入量相互独立，不自动估计相关性、非线性或模型偏差。覆盖因子不等同于自动保证的置信概率。请记录输入来源、单位、校准状态及 A/B 类评定依据。"));
+  panel.append(el("p",{class:"ub-note"},"方法边界：采用一阶灵敏系数传播；可选输入经校验的相关系数矩阵，留空时按输入量相互独立处理；不自动估计相关性、非线性或模型偏差。覆盖因子不等同于自动保证的置信概率。请记录输入来源、单位、校准状态及 A/B 类评定依据。"));
   anchor.parentNode.insertBefore(panel,anchor);
 
   function addRow(name="",sensitivity="1",uncertainty="0.1"){
@@ -68,7 +73,15 @@ function mount() {
       return {name:inputs[0].value.trim(),sensitivity:number(inputs[1].value),standardUncertainty:number(inputs[2].value)};
     });
     try{
-      const result=propagateStandardUncertainty({value:number(valueInput.value),coverageFactor:number(factorInput.value),components});
+      const correlationText=correlationInput.value.trim();
+      let correlationMatrix;
+      if(correlationText){
+        try{correlationMatrix=JSON.parse(correlationText);}
+        catch{throw new TypeError("相关系数矩阵 JSON 格式无效。");}
+      }
+      const input={value:number(valueInput.value),coverageFactor:number(factorInput.value),components};
+      if(correlationMatrix!==undefined)input.correlationMatrix=correlationMatrix;
+      const result=propagateStandardUncertainty(input);
       metricNodes.uc.textContent=fmt(result.standardUncertainty)+" "+unitInput.value;
       metricNodes.U.textContent=fmt(result.expandedUncertainty)+" "+unitInput.value;
       metricNodes.relative.textContent=result.relativeStandardUncertaintyPercent===null?"—":fmt(result.relativeStandardUncertaintyPercent)+"%";
@@ -89,12 +102,12 @@ function mount() {
       panel.dataset.valid="false";panel._uncertaintyResult=null;
     }
   }
-  [valueInput,unitInput,factorInput].forEach(input=>input.addEventListener("input",calculate));
+  [valueInput,unitInput,factorInput,correlationInput].forEach(input=>input.addEventListener("input",calculate));
   addButton.addEventListener("click",()=>{addRow("新来源","1","0.1");calculate();});
   exportButton.addEventListener("click",()=>{
     const result=panel._uncertaintyResult;
     if(!result){status.textContent="请先修正输入，再导出预算。";return;}
-    const rows=[["项目","数值","单位"],["测量结果",result.value,unitInput.value],["合成标准不确定度",result.standardUncertainty,unitInput.value],["扩展不确定度",result.expandedUncertainty,unitInput.value],["覆盖因子",result.coverageFactor,""],["相对标准不确定度",result.relativeStandardUncertaintyPercent??"","%"],["方法",result.method,""],[],["来源","灵敏系数","标准不确定度","带符号贡献","方差贡献比例"]];
+    const rows=[["项目","数值","单位"],["测量结果",result.value,unitInput.value],["合成标准不确定度",result.standardUncertainty,unitInput.value],["扩展不确定度",result.expandedUncertainty,unitInput.value],["覆盖因子",result.coverageFactor,""],["相对标准不确定度",result.relativeStandardUncertaintyPercent??"","%"],["方法",result.method,""],["相关矩阵",correlationInput.value.trim()?"已显式输入":"默认独立输入",""],[],["来源","灵敏系数","标准不确定度","带符号贡献","方差贡献比例"]];
     result.components.forEach(c=>rows.push([c.name,c.sensitivity,c.standardUncertainty,c.signedOutputContribution,c.varianceFraction]));
     const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
