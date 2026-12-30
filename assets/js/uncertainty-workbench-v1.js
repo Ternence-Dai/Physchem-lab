@@ -67,7 +67,8 @@ if (host) {
       host.querySelector("#uw-standard").textContent = fmt(result.standardUncertainty);
       host.querySelector("#uw-expanded").textContent = fmt(result.expandedUncertainty);
       host.querySelector("#uw-relative").textContent = result.relativeStandardUncertaintyPercent === null ? "被测量为 0" : fmt(result.relativeStandardUncertaintyPercent) + "%";
-      status.textContent = "计算完成 · " + rows.length + " 个输入量";
+      status.textContent = "计算完成 · " + rows.length + " 个输入量" +
+        (result.standardUncertainty === 0 ? " · 总方差为0，归一化贡献比例未定义。" : "");
       status.dataset.state = "ok";
     } catch (error) {
       host.querySelectorAll(".uw-contribution").forEach(cell => { cell.textContent = "—"; });

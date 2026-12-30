@@ -18,6 +18,13 @@ test("invalid correlation input clears displayed contribution values", () => {
   assert.match(ui, /querySelectorAll\("\.uw-contribution"\)\.forEach\(cell => \{ cell\.textContent = "—"; \}\)/);
 });
 
+test("exact covariance cancellation is disclosed without fabricating a normalized share", () => {
+  assert.match(ui, /result\.standardUncertainty === 0/);
+  assert.match(ui, /总方差为0，归一化贡献比例未定义/);
+  assert.match(ui, /component\.signedOutputContribution/);
+  assert.doesNotMatch(ui, /component\.varianceFraction/);
+});
+
 test("row addition and removal use the last validated matrix, not an invalid editor draft", () => {
   assert.match(ui, /correlations = addIndependentCorrelationDimension\(correlations\)/);
   assert.match(ui, /correlations = removeCorrelationDimension\(correlations, index\)/);
@@ -25,10 +32,10 @@ test("row addition and removal use the last validated matrix, not an invalid edi
 });
 
 test("new local state helper is included in the offline service-worker shell", () => {
-  assert.match(html, /uncertainty-workbench-v1\.js\?v=20261230-valid-correlation-state-v2/);
-  assert.match(worker, /const CACHE = 'physchem-v24'/);
+  assert.match(html, /uncertainty-workbench-v1\.js\?v=20261230-zero-variance-budget-v1/);
+  assert.match(worker, /const CACHE = 'physchem-v25'/);
   assert.match(worker, /'\.\/src\/domain\/uncertainty-workbench-state\.js'/);
-  assert.match(worker, /uncertainty-workbench-v1\.js\?v=20261230-valid-correlation-state-v2/);
+  assert.match(worker, /uncertainty-workbench-v1\.js\?v=20261230-zero-variance-budget-v1/);
 });
 
 test("service-worker precache script parses before PWA registration", () => {
