@@ -18,6 +18,13 @@ test("invalid correlation input clears displayed contribution values", () => {
   assert.match(ui, /querySelectorAll\("\.uw-contribution"\)\.forEach\(cell => \{ cell\.textContent = "—"; \}\)/);
 });
 
+test("exact covariance cancellation is disclosed without fabricating a normalized share", () => {
+  assert.match(ui, /result\.standardUncertainty === 0/);
+  assert.match(ui, /总方差为0，归一化贡献比例未定义/);
+  assert.match(ui, /component\.signedOutputContribution/);
+  assert.doesNotMatch(ui, /component\.varianceFraction/);
+});
+
 test("row addition and removal use the last validated matrix, not an invalid editor draft", () => {
   assert.match(ui, /correlations = addIndependentCorrelationDimension\(correlations\)/);
   assert.match(ui, /correlations = removeCorrelationDimension\(correlations, index\)/);
