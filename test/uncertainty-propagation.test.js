@@ -153,7 +153,7 @@ test("negative and perfect anticorrelation reduce propagated uncertainty without
     correlationMatrix: [[1, -1], [-1, 1]]
   });
   assert.equal(cancelled.standardUncertainty, 0);
-  assert.ok(cancelled.components.every(item => item.varianceFraction === 0));
+  assert.ok(cancelled.components.every(item => item.varianceFraction === null));
 });
 
 test("rejects malformed, asymmetric, non-unit-diagonal and non-PSD correlation matrices", () => {
@@ -355,4 +355,31 @@ test("normalizes revoked proxies at object, component-array, component and corre
     }),
     /correlationMatrix row 0 must be an inspectable array/
   );
+});
+
+
+test("zero total variance marks every normalized variance share as undefined", () => {
+  const result = propagateStandardUncertainty({
+    value: 10,
+    components: [
+      { name: "x", sensitivity: 1, standardUncertainty: 1 },
+      { name: "z", sensitivity: 1, standardUncertainty: 1 }
+    ],
+    correlationMatrix: [[1, -1], [-1, 1]]
+  });
+  assert.equal(result.standardUncertainty, 0);
+  assert.equal(result.expandedUncertainty, 0);
+  assert.deepEqual(result.components.map(item => item.varianceFraction), [null, null]);
+});
+
+test("zero independent uncertainties do not report fabricated zero-percent shares", () => {
+  const result = propagateStandardUncertainty({
+    value: 10,
+    components: [
+      { name: "x", sensitivity: 1, standardUncertainty: 0 },
+      { name: "z", sensitivity: -2, standardUncertainty: 0 }
+    ]
+  });
+  assert.equal(result.standardUncertainty, 0);
+  assert.deepEqual(result.components.map(item => item.varianceFraction), [null, null]);
 });
