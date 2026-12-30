@@ -282,19 +282,29 @@ export function propagateStandardUncertainty(input) {
     throw new RangeError("propagated uncertainty exceeds the finite numeric range");
   }
 
+  // A normalized variance budget divides each component covariance
+  // contribution by the total propagated variance. When the total standard
+  // uncertainty is exactly zero (for example, equal contributions under
+  // perfect anticorrelation), that ratio is undefined, not 0%.
   const normalizedContributions = standardUncertainty === 0
-    ? contributions.map(() => 0)
+    ? null
     : contributions.map(contribution => contribution / standardUncertainty);
   const budget = validated.map((component, index) => {
-    let varianceFraction = normalizedContributions[index] ** 2;
-    if (correlation && standardUncertainty !== 0) {
-      let correlatedContribution = 0;
-      for (let column = 0; column < normalizedContributions.length; column += 1) {
-        correlatedContribution += correlation.matrix[index][column] * normalizedContributions[column];
+    let varianceFraction = null;
+    if (normalizedContributions !== null) {
+      varianceFraction = normalizedContributions[index] ** 2;
+      if (correlation) {
+        let correlatedContribution = 0;
+        for (let column = 0; column < normalizedContributions.length; column += 1) {
+          correlatedContribution += correlation.matrix[index][column] * normalizedContributions[column];
+        }
+        // Correlated component fractions are signed because covariance can
+        // reduce an individual input's net contribution to total variance.
+        varianceFraction = normalizedContributions[index] * correlatedContribution;
       }
-      // Correlated component fractions are signed because covariance can
-      // reduce an individual input's net contribution to total variance.
-      varianceFraction = normalizedContributions[index] * correlatedContribution;
+      if (!Number.isFinite(varianceFraction)) {
+        throw new RangeError("normalized variance contribution exceeds the finite numeric range");
+      }
     }
     return Object.freeze({ ...component, varianceFraction });
   });

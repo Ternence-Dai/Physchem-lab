@@ -86,16 +86,26 @@ function mount() {
       metricNodes.relative.textContent=result.relativeStandardUncertaintyPercent===null?"—":fmt(result.relativeStandardUncertaintyPercent)+"%";
       metricNodes.interval.textContent=fmt(result.value-result.expandedUncertainty)+" 至 "+fmt(result.value+result.expandedUncertainty)+" "+unitInput.value;
       bars.replaceChildren();
-      const maximumAbsoluteFraction=Math.max(0,...result.components.map(component=>Math.abs(component.varianceFraction)));
+      const maximumAbsoluteFraction=Math.max(0,...result.components.map(component=>
+        component.varianceFraction===null?0:Math.abs(component.varianceFraction)
+      ));
       result.components.forEach(component=>{
-        const presentation=varianceBarPresentation(component.varianceFraction,maximumAbsoluteFraction);
-        const line=el("div",{class:"ub-budget-row"+(presentation.direction==="negative"?" is-negative":"")});
+        const line=el("div",{class:"ub-budget-row"+(component.varianceFraction===null?" is-unavailable":"")});
         line.append(el("span",{},component.name));
-        const track=el("div",{class:"ub-bar"});const fill=el("i");fill.style.width=presentation.widthPercent+"%";track.append(fill);line.append(track);
-        const signedValue=(component.varianceFraction>0?"+":"")+fmt(presentation.signedPercent)+"%";
+        const track=el("div",{class:"ub-bar"});
+        if(component.varianceFraction!==null){
+          const presentation=varianceBarPresentation(component.varianceFraction,maximumAbsoluteFraction);
+          if(presentation.direction==="negative")line.classList.add("is-negative");
+          const fill=el("i");fill.style.width=presentation.widthPercent+"%";track.append(fill);
+        }
+        line.append(track);
+        const signedValue=component.varianceFraction===null
+          ?"不适用（总方差为0）"
+          :(component.varianceFraction>0?"+":"")+fmt(component.varianceFraction*100)+"%";
         line.append(el("strong",{},signedValue));bars.append(line);
       });
-      status.textContent="计算完成 · "+result.method;
+      status.textContent="计算完成 · "+result.method+
+        (result.standardUncertainty===0?" · 总方差为0，归一化贡献比例未定义。":"");
       panel.dataset.valid="true";panel._uncertaintyResult=result;
     }catch(error){
       Object.values(metricNodes).forEach(node=>node.textContent="—");

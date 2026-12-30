@@ -153,7 +153,7 @@ test("negative and perfect anticorrelation reduce propagated uncertainty without
     correlationMatrix: [[1, -1], [-1, 1]]
   });
   assert.equal(cancelled.standardUncertainty, 0);
-  assert.ok(cancelled.components.every(item => item.varianceFraction === 0));
+  assert.ok(cancelled.components.every(item => item.varianceFraction === null));
 });
 
 test("rejects malformed, asymmetric, non-unit-diagonal and non-PSD correlation matrices", () => {

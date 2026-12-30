@@ -65,3 +65,26 @@ test("invalid dimensions, asymmetry, and non-PSD matrices are rejected", () => {
     correlationMatrix: [[1, 0.9, 0.9], [0.9, 1, -0.9], [0.9, -0.9, 1]]
   }), /positive semidefinite/);
 });
+
+
+test("a zero total variance leaves normalized component budget shares undefined", () => {
+  const result = propagateStandardUncertainty({
+    value: 5,
+    components: [component("A", 1, 3), component("B", 1, 3)],
+    correlationMatrix: [[1, -1], [-1, 1]]
+  });
+
+  assert.equal(result.standardUncertainty, 0);
+  assert.equal(result.expandedUncertainty, 0);
+  assert.deepEqual(result.components.map(item => item.varianceFraction), [null, null]);
+});
+
+test("zero independent contributions also use undefined normalized budget shares", () => {
+  const result = propagateStandardUncertainty({
+    value: 5,
+    components: [component("A", 1, 0), component("B", -2, 0)]
+  });
+
+  assert.equal(result.standardUncertainty, 0);
+  assert.deepEqual(result.components.map(item => item.varianceFraction), [null, null]);
+});

@@ -17,6 +17,8 @@ The first-order variance model is
 
 where `c` is the sensitivity vector and `D` is the diagonal matrix of input standard uncertainties. With `R = I`, this reduces to the independent-input sum of squared contributions.
 
+When the propagated standard uncertainty is exactly zero, normalized variance contribution percentages are mathematically undefined because their denominator is the total variance. The domain returns `null` for every component share; the UI labels those shares as not applicable and CSV leaves their percentage cells blank. It does not fabricate 0% contributions. This occurs, for example, when equal and opposite contributions cancel under perfect negative correlation.
+
 ## Interpretation boundary
 
 This is first-order propagation using locally supplied sensitivities. It does not estimate correlations, derive sensitivities, validate units, model nonlinear effects, quantify model bias, or infer a confidence probability from the coverage factor. Users must record the source, unit, calibration state and Type A/Type B basis for each component. A valid numerical result is not a calibration certificate or a claim of measurement traceability.
