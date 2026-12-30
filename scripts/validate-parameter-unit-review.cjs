@@ -34,7 +34,8 @@ assert.ok(!helper.includes('unit:'),
 assert.ok(domain.includes('parameterUnitReview') && domain.includes('validateParameterUnitReviewSnapshot'),
   'the domain archive validator must accept only a valid unit-review snapshot');
 assert.ok(uncertaintyDomain.includes('const normalizedContributions = standardUncertainty === 0') &&
-  uncertaintyDomain.includes('? null :') && uncertaintyDomain.includes('normalized variance contribution exceeds'),
+  uncertaintyDomain.includes('    ? null\n    : contributions.map') &&
+  uncertaintyDomain.includes('normalized variance contribution exceeds'),
   'zero-total-variance shares must remain undefined and non-finite normalized shares must be rejected');
 assert.ok(uncertaintyBudgetUi.includes('component.varianceFraction===null') &&
   uncertaintyBudgetUi.includes('不适用（总方差为0）') &&
