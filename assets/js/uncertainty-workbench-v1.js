@@ -1,4 +1,5 @@
 import { propagateStandardUncertainty } from "../../src/domain/uncertainty.js";
+import { addIndependentCorrelationDimension, removeCorrelationDimension } from "../../src/domain/uncertainty-workbench-state.js";
 
 const host = document.getElementById("uncertaintyWorkbench");
 if (host) {
@@ -35,10 +36,10 @@ if (host) {
       }));
       tr.querySelector("[data-remove]").addEventListener("click", () => {
         if (rows.length === 1) { status.textContent = "至少保留一个输入量。"; return; }
-        let previousMatrix = correlations;
-        try { const parsed = JSON.parse(host.querySelector('#uw-correlation-matrix').value); if (Array.isArray(parsed) && parsed.length === rows.length && parsed.every(line => Array.isArray(line) && line.length === rows.length)) previousMatrix = parsed; } catch {}
         rows.splice(index, 1);
-        correlations = previousMatrix.filter((_, rowIndex) => rowIndex !== index).map(line => line.filter((_, columnIndex) => columnIndex !== index));
+        // Keep the last successfully validated covariance structure. An
+        // invalid draft typed into the matrix editor must not poison row edits.
+        correlations = removeCorrelationDimension(correlations, index);
         host.querySelector('#uw-correlation-matrix').value = JSON.stringify(correlations);
         renderRows(); calculate();
       });
@@ -55,8 +56,10 @@ if (host) {
         standardUncertainty: row.uncertainty
       }));
       const matrix = JSON.parse(host.querySelector('#uw-correlation-matrix').value);
-      correlations = matrix;
       const result = propagateStandardUncertainty({ value, coverageFactor, components, correlationMatrix: matrix });
+      // Commit editor state only after the numerical domain accepts the full
+      // matrix (shape, symmetry, coefficient range and PSD constraints).
+      correlations = result.correlationMatrix.map(row => [...row]);
       result.components.forEach((component, index) => {
         const cell = host.querySelector("#uw-c-" + index);
         if (cell) cell.textContent = fmt(Math.abs(component.signedOutputContribution));
@@ -67,6 +70,7 @@ if (host) {
       status.textContent = "计算完成 · " + rows.length + " 个输入量";
       status.dataset.state = "ok";
     } catch (error) {
+      host.querySelectorAll(".uw-contribution").forEach(cell => { cell.textContent = "—"; });
       host.querySelector("#uw-standard").textContent = "—";
       host.querySelector("#uw-expanded").textContent = "—";
       host.querySelector("#uw-relative").textContent = "—";
@@ -79,11 +83,10 @@ if (host) {
   host.querySelector("#uw-correlation-matrix").addEventListener("input", calculate);
   host.querySelector("#uw-add").addEventListener("click", () => {
     if (rows.length >= 20) { status.textContent = "最多支持 20 个输入量。"; return; }
-    let previousMatrix = correlations;
-    try { const parsed = JSON.parse(host.querySelector('#uw-correlation-matrix').value); if (Array.isArray(parsed) && parsed.length === rows.length && parsed.every(line => Array.isArray(line) && line.length === rows.length)) previousMatrix = parsed; } catch {}
     rows.push({ name: "新增输入量 " + (rows.length + 1), sensitivity: 1, uncertainty: 0.1 });
-    correlations = previousMatrix.map(line => [...line, 0]);
-    correlations.push(Array.from({ length: rows.length }, (_, index) => index === rows.length - 1 ? 1 : 0));
+    // A new input is independent of existing inputs until the user supplies
+    // and validates explicit correlation coefficients.
+    correlations = addIndependentCorrelationDimension(correlations);
     host.querySelector('#uw-correlation-matrix').value = JSON.stringify(correlations);
     renderRows(); calculate();
   });
