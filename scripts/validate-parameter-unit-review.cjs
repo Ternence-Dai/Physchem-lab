@@ -8,6 +8,8 @@ const app = read('assets/js/legacy-app.js');
 const css = read('assets/css/parameter-unit-review.css');
 const worker = read('service-worker.js');
 const helper = read('src/domain/parameter-unit-review.js');
+const uncertaintyDomain = read('src/domain/uncertainty.js');
+const uncertaintyBudgetUi = read('assets/js/uncertainty-budget-v1.js');
 const domain = read('src/domain/index.js');
 const manifest = JSON.parse(read('data/experiment-evidence-manifest.json'));
 const archiveTests = read('test/archive-migration-registry.test.js');
@@ -31,6 +33,13 @@ assert.ok(!helper.includes('unit:'),
   'the review registry must not assign or infer any physical unit');
 assert.ok(domain.includes('parameterUnitReview') && domain.includes('validateParameterUnitReviewSnapshot'),
   'the domain archive validator must accept only a valid unit-review snapshot');
+assert.ok(uncertaintyDomain.includes('const normalizedContributions = standardUncertainty === 0') &&
+  uncertaintyDomain.includes('? null :') && uncertaintyDomain.includes('normalized variance contribution exceeds'),
+  'zero-total-variance shares must remain undefined and non-finite normalized shares must be rejected');
+assert.ok(uncertaintyBudgetUi.includes('component.varianceFraction===null') &&
+  uncertaintyBudgetUi.includes('不适用（总方差为0）') &&
+  uncertaintyBudgetUi.includes('归一化贡献比例未定义'),
+  'the budget UI must disclose undefined normalized shares rather than rendering 0%');
 assert.ok(app.includes('parameter-unit-review-note') && app.includes('param-unit-review-badge') &&
   app.includes('单位待核验'),
   'the active parameter panel must display the unresolved unit state');
