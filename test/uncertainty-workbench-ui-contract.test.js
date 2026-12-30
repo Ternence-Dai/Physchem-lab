@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const root = new URL("../", import.meta.url);
 const ui = await readFile(new URL("assets/js/uncertainty-workbench-v1.js", root), "utf8");
@@ -28,4 +29,8 @@ test("new local state helper is included in the offline service-worker shell", (
   assert.match(worker, /const CACHE = 'physchem-v24'/);
   assert.match(worker, /'\.\/src\/domain\/uncertainty-workbench-state\.js'/);
   assert.match(worker, /uncertainty-workbench-v1\.js\?v=20261230-valid-correlation-state-v2/);
+});
+
+test("service-worker precache script parses before PWA registration", () => {
+  assert.doesNotThrow(() => new vm.Script(worker, { filename: "service-worker.js" }));
 });
