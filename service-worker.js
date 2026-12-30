@@ -52,7 +52,7 @@ const PRECACHE = [
   './assets/css/physchem-bench-identity-v1.css',
   './assets/css/uncertainty-workbench-v1.css?v=20261227-gum-workbench-v1',
   './assets/js/physchem-bench-identity-v1.js?v=20261216-bench-deep-v2',
-  './assets/js/physchem-bench-identity-v1.js'
+  './assets/js/physchem-bench-identity-v1.js',
   './assets/js/uncertainty-workbench-v1.js?v=20261230-valid-correlation-state-v2'
 ];
 
