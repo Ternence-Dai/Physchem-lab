@@ -35,7 +35,7 @@ test("new local state helper is included in the offline service-worker shell", (
   assert.match(html, /uncertainty-workbench-v1\.js\?v=20261230-zero-variance-budget-v1/);
   assert.match(worker, /const CACHE = 'physchem-v25'/);
   assert.match(worker, /'\.\/src\/domain\/uncertainty-workbench-state\.js'/);
-  assert.match(worker, /uncertainty-workbench-v1\.js\?v=20261230-valid-correlation-state-v2/);
+  assert.match(worker, /uncertainty-workbench-v1\.js\?v=20261230-zero-variance-budget-v1/);
 });
 
 test("service-worker precache script parses before PWA registration", () => {
